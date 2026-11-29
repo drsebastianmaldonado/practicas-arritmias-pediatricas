@@ -859,7 +859,7 @@
       sc.title = 'BAV de 1.er grado'; const CL = 700, PR = 300; let a = 150;
       for (let k = 0; k < 8; k++) { const h = cond(a, PR); M.push({ t0: a - 20, a, t1: h + HVT + 170 }); a += CL; }
       brk(sc, 'VD', M[3].a, M[3].a + PR, 'PR ' + PR, { hot: 1 });
-      return fin(a, 3, 3, 'La P llega al nodo AV', 'Conduce lento: PR largo', m => m.a + 90);
+      return fin(a, 3, 3, 'La P llega al nodo AV', 'Conducción AV prolongada', m => m.a + 90);
     }
     if (kind === 'mob1') {
       sc.title = 'BAV de 2.º grado Mobitz I (Wenckebach)'; const CL = 640, PRS = [170, 250, 330]; let a = 150;
@@ -1162,7 +1162,7 @@
     tq_flutter: { t: 'Aleteo auricular', n: 'Aleteo auricular', panels: [() => tqSc2('flutter')],
       fases: [[0, 'Aleteo auricular típico: un frente <b>gira por la aurícula derecha</b> alrededor del anillo tricuspídeo.'], [1300, 'El nodo AV deja pasar <b>una de cada dos</b> vueltas: conducción <b>2:1</b>.']] },
     tq_bav1: { t: 'Bloqueo AV de 1.er grado', n: 'BAV de 1.er grado', panels: [() => tqSc2('bav1')],
-      fases: [[0, '<b>Bloqueo AV de 1.er grado</b>: todas las P conducen, pero el nodo AV las demora.'], [1900, 'Cada P va seguida de un QRS, con un <b>PR largo</b>.']] },
+      fases: [[0, '<b>Bloqueo AV de 1.er grado</b>: todas las P conducen, pero con una <b>prolongación del tiempo de conducción</b> en el nodo AV, más allá de lo normal.'], [1900, 'Cada P va seguida de un QRS, con un <b>PR largo</b>.']] },
     tq_mob1: { t: 'Bloqueo AV de 2.º grado Mobitz I (Wenckebach)', n: 'Mobitz I', panels: [() => tqSc2('mob1')],
       fases: [[0, '<b>Mobitz I</b>: el PR se alarga latido a latido, hasta que una P no conduce.'], [3000, 'Después de la pausa el PR vuelve a ser corto y el ciclo se repite.']] },
     tq_mob2: { t: 'Bloqueo AV de 2.º grado Mobitz II', n: 'Mobitz II', panels: [() => tqSc2('mob2')],
