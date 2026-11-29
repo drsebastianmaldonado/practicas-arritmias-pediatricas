@@ -32,8 +32,8 @@ window.TAQUICARDIAS = [
       claves: ['Foco en el tracto de salida del VD (anterior, debajo de la válvula pulmonar).', 'QRS con patrón de BRI y eje inferior.', 'Disociación AV (como acá) o retroconducción 1:1.', 'La aurícula sigue en ritmo sinusal.'] }
   ] },
   { grupo: 'Bloqueos AV', color: '#2aa198', items: [
-    { id: 'bav1', c: 'BAV 1.er grado', t: 'Bloqueo AV de 1.er grado', circ: 'Todas las P conducen al ventrículo, pero el nodo AV las demora.',
-      claves: ['Todas las P conducen, pero con retraso en el nodo AV.', 'PR prolongado para la edad y la frecuencia; cada P va seguida de un QRS (1:1).', 'El retraso casi siempre está en el nodo AV y el QRS es angosto.', 'Suele ser benigno y no requiere tratamiento: se hace seguimiento si hay síntomas o progresión.'] },
+    { id: 'bav1', c: 'BAV 1.er grado', t: 'Bloqueo AV de 1.er grado', circ: 'Todas las P conducen al ventrículo, pero con una prolongación del tiempo de conducción en el nodo AV más allá de lo normal.',
+      claves: ['Todas las P conducen, pero con una prolongación del tiempo de conducción en el nodo AV más allá de lo normal.', 'PR prolongado para la edad y la frecuencia; cada P va seguida de un QRS (1:1).', 'Con QRS angosto, la prolongación de la conducción casi siempre está en el nodo AV.', 'Puede asociarse a fármacos, miocarditis, cardiopatía congénita o cirugía cardíaca: hay que buscar la causa y hacer seguimiento.'] },
     { id: 'mob1', c: 'Mobitz I', t: 'Bloqueo AV de 2.º grado Mobitz I (Wenckebach)', circ: 'El PR se alarga latido a latido hasta que una P no conduce.',
       claves: ['El PR se alarga latido a latido hasta que una P no conduce; después el PR vuelve a ser corto.', 'El intervalo RR se acorta antes de la pausa (latidos agrupados).', 'El bloqueo suele estar en el nodo AV y el QRS es angosto.', 'Suele ser benigno (por ejemplo, con tono vagal) y rara vez necesita marcapasos.'] },
     { id: 'mob2', c: 'Mobitz II', t: 'Bloqueo AV de 2.º grado Mobitz II', circ: 'El PR no cambia y, de golpe, una P no conduce: el bloqueo está debajo del His.',
