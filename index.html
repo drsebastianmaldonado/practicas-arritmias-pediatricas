@@ -328,7 +328,7 @@ const C = window.CASOS;
 // Cada pregunta puede traer "ctx" (texto previo) e "img" (imágenes que se muestran justo antes de esa pregunta).
 const mkSemana = w => ({ semana: true, f: 'Semana', n: 0, id: w.id || ('semana-' + w.fecha), titulo: w.titulo, fecha: w.fecha, devFecha: w.devFecha, vineta: w.vineta, borrador: false,
   preguntas: w.preguntas.map(p => ({ ctx: p.ctx || '', enun: p.enun, multi: p.multi, opc: p.opc, k: { r: p.r, c: 't' } })),
-  imgs: w.imgs.map(a => ({ a, p: 0 })).concat(w.preguntas.flatMap((p, k) => [].concat(p.img || []).map(a => ({ a, p: k })))), dev: w.dev, devimgs: w.devimgs,
+  imgs: w.imgs.map(a => ({ a, p: 0 })).concat(w.preguntas.flatMap((p, k) => [].concat(p.img || []).map(a => ({ a, p: k })))), dev: w.dev, devimgs: w.devimgs, devlinks: w.devlinks || [],
   // Videos/animaciones (opcionales): del caso, de cada pregunta y de la devolución. Casos sin videos: listas vacías.
   vids: (w.videos || []).map(a => ({ a, p: 0 })).concat(w.preguntas.flatMap((p, k) => [].concat(p.video || []).map(a => ({ a, p: k })))), devvideos: w.devvideos || [] });
 const S = window.SEMANA ? mkSemana(window.SEMANA) : null;
@@ -781,7 +781,7 @@ function detail(id) {
       ${q.opc.length ? q.opc.map(o => `<label class="opt"><input type="${q.multi ? 'checkbox' : 'radio'}" name="q${k}" data-l="${o.l}"><span><b>${o.l}.</b> ${gl(o.t)}</span></label>`).join('') : '<div class="hint">Las opciones están en la imagen.</div>'}<div class="fb" id="fb${k}"></div><div id="ex${k}"></div></div>`
       + (k === n - 1 ? imgsT(c.imgs.filter(m => m.p >= n), gl) : '') + '</section>';
   });
-  const dev = c.dev.map(p => /^respuestas?\s*n/i.test(p) ? `<p class="rh">${esc(p)}</p>` : `<p>${gl(p)}</p>`).join('');
+  const dev = c.dev.map(p => /^(respuestas?\s*n|resoluci[oó]n del caso)/i.test(p) ? `<p class="rh">${esc(p)}</p>` : `<p>${gl(p)}</p>`).join('');
   const porPreg = devPorPregunta(c);
   app.innerHTML = `<div class="case" id="caso">
     <p style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><a href="#">← Volver al banco</a>${btnAnt}</p>
@@ -796,7 +796,7 @@ function detail(id) {
     <div class="nav"><button class="primary" id="chk">Comprobar mis respuestas</button><button class="ghost" id="rev">Ver devolución del caso</button>
       <button class="ghost" id="reset">Empezar de nuevo</button>
       <span class="hint" id="mk" style="align-self:center"${seen[c.id] ? '' : ' hidden'}>✓ Repasado</span></div>
-    <div id="dev" hidden><div class="dev"><h3>Devolución</h3>${dev}${imgs(c.devimgs)}${vids(c.devvideos)}${calcRel(c)}${recRel(c)}</div></div>
+    <div id="dev" hidden><div class="dev"><h3>Devolución</h3>${dev}${imgs(c.devimgs)}${vids(c.devvideos)}${(c.devlinks || []).map(l => `<p><a href="${esc(l.u)}"><button class="ghost" type="button">${esc(l.t)} →</button></a></p>`).join('')}${calcRel(c)}${recRel(c)}</div></div>
     <div class="nav">${btnAnt}${mismo(prev) ? `<a href="#${prev.id}"><button class="ghost">← Caso anterior</button></a>` : ''}${mismo(next) ? `<a href="#${next.id}"><button class="ghost" id="csig">Caso siguiente →</button></a>` : ''}</div></div>`;
   const pintarSel = () => app.querySelectorAll('.opt').forEach(l => l.classList.toggle('sel', l.querySelector('input').checked));
   const marcadas = k => [...app.querySelectorAll(`input[name="q${k}"]:checked`)].map(i => i.dataset.l);
@@ -1628,6 +1628,10 @@ const VISTAS = { taquicardias, herramientas, recursos, examen, valores, patrones
 // Grupos de la nav de arriba, para resaltar "Casos"/"Herramientas" cuando la vista activa es una de las suyas.
 const NAV_GRUPOS = { Casos: ['fasciculos', 'diagnosticos', 'patrones', 'examen', 'progreso'], Herramientas: ['scores', 'parametrosZ', 'drogas', 'valores', 'endocarditis'] };
 function route() { const h = location.hash.slice(1); document.body.classList.toggle('portada', h === '');
+  if (h.startsWith('taquicardias=')) {   // enlace directo a una animación 3D (por ejemplo, desde la devolución de un caso)
+    document.getElementById('navCasos').classList.remove('active'); document.getElementById('navHerramientas').classList.remove('active');
+    document.querySelectorAll('.navlink').forEach(a => a.classList.toggle('active', a.dataset.t === 'taquicardias'));
+    TQ.sel = h.slice(13); taquicardias(); window.scrollTo(0, 0); setTimeout(() => { const c = document.getElementById('tqCard'); if (c) c.scrollIntoView(); }, 60); return; }
   if (h.startsWith('recurso=')) {
     document.getElementById('navCasos').classList.remove('active'); document.getElementById('navHerramientas').classList.remove('active');
     document.querySelectorAll('.navlink').forEach(a => a.classList.toggle('active', a.dataset.t === 'recursos'));
