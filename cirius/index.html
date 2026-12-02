@@ -824,9 +824,15 @@ var STATIONS=[
  ['tablero','gim','El tablero','El tablero del gimnasio se prende solo y muestra:','cul'],
  ['trofeos','gim','La vitrina de trofeos','En un trofeo viejo hay una plaqueta grabada:','his'],
  ['mochila','gim','Una mochila','Dentro de una mochila olvidada hay un cuaderno:','geo'],
- ['notaDir','dir','Nota del director','Sobre el escritorio hay una nota:','ace']
+ ['notaDir','dir','Nota del director','Sobre el escritorio hay una nota:','ace'],
+ ['monitor','compu','La computadora prendida','En la pantalla verde parpadea una pregunta:','ing'],
+ ['teclado','compu','El teclado','Debajo del teclado hay un papelito:','cie'],
+ ['impresora','compu','La impresora','La impresora se prende sola e imprime:','mat'],
+ ['carpeta','prof','La carpeta de pruebas','En la carpeta de un profesor hay una prueba sin corregir:','his'],
+ ['cafetera','prof','La cafetera','Pegado en la cafetera con cinta:','cul'],
+ ['boletin','prof','El tablero de avisos','Entre los avisos hay uno escrito a mano:','geo']
 ];
-var CHAIN=['pizarra','mapa','cuaderno','d_bib','libroV','libroR','notaBib','d_lab','esqueleto','microscopio','poster','d_enf','lamina','botiquin','balanza','d_mus','partitura','bombo','guitarra','d_com','menu','heladera','bandeja','d_gim','tablero','trofeos','mochila','d_dir','notaDir','salida'];
+var CHAIN=['pizarra','mapa','cuaderno','d_bib','libroV','libroR','notaBib','d_lab','esqueleto','microscopio','poster','d_enf','lamina','botiquin','balanza','d_mus','partitura','bombo','guitarra','d_com','menu','heladera','bandeja','d_gim','tablero','trofeos','mochila','d_compu','monitor','teclado','impresora','llave','d_prof','carpeta','cafetera','boletin','d_dir','notaDir','cajaluz','salida'];
 var LOOKS={
   reloj:{title:'El reloj',kind:'look'},
   ventana:{title:'La ventana',kind:'look',q:'Afuera solo se ve el patio vacío y la luna. Pero el vidrio está empañado… desde afuera.'},
@@ -846,6 +852,29 @@ var LOOKS={
   pelota:{title:'La pelota',kind:'look',q:'Una pelota de básquet vieja. Está tibia, como si alguien la acabara de usar.'}
 };
 
+/* the south wing: Computación (letters from the gym) -> a key lost in the courtyard -> Sala de Profesores -> code for the Dirección */
+var KEYSPOTS=[['las hamacas',50,21.9],['el tobogán',57,24.2],['el mástil de la bandera',34.6,22.7],['el busto del fundador',13.8,23.9],['el árbol del fondo',22.7,28.3],['el árbol grande, cerca de la galería',8.7,18.8]];
+function junto(l){ return l.indexOf('el ')===0?'junto al '+l.slice(3):'junto a '+l; }
+function addSouth(G,wi){
+  var dc=JSON.parse(JSON.stringify(wi)); dc.title='Computación: cerradura de letras'; dc.kind='word'; dc.door='compu'; dc.q='La puerta de la sala de Computación tiene 4 ruedas con letras. La primera ya está puesta:'; dc.hint=(wi.hint||'Usá las letras del gimnasio.')+' Computación está en el ala sur: cruzá el patio.'; G.items.d_compu=dc;
+  var ks=pick(KEYSPOTS); G.llave={lugar:ks[0],x:ks[1],z:ks[2]};
+  function pc(id,r,n){ G.items[id].reward=r; G.items[id].note=n; }
+  pc('monitor','La pantalla se pone roja y escribe sola: "ESCONDÍ LA LLAVE DE LA SALA DE PROFESORES."','Computación 1: alguien escondió la llave de Profesores');
+  pc('teclado','En el papelito, con letra apurada: "…la tiré por la ventana, al PATIO…"','Computación 2: la llave está en el patio');
+  pc('impresora','La impresora escupe una hoja manchada: "…quedó tirada '+junto(ks[0])+'."','Computación 3: la llave está '+junto(ks[0]));
+  G.items.llave={title:'Una llave oxidada',kind:'pickup',note:'Llave de la Sala de Profesores',hint:'Mirá la libreta: en Computación dice en qué parte del patio está.'};
+  G.items.d_prof={title:'Sala de Profesores',kind:'lockkey',needs:'llave',door:'prof',hint:'Está cerrada con llave. La llave quedó en el patio: resolvé Computación para saber dónde.'};
+  var pd=[rnd(1,9),rnd(0,9),rnd(0,9)];
+  pc('carpeta','Arriba de la prueba, con birome roja: "1° número: '+pd[0]+'".','Profesores 1° número: '+pd[0]);
+  pc('cafetera','Abajo del papel alguien agregó: "2° número: '+pd[1]+'".','Profesores 2° número: '+pd[1]);
+  pc('boletin','En la esquina del aviso, en letra chiquita: "3° número: '+pd[2]+'".','Profesores 3° número: '+pd[2]);
+  G.items.d_dir={title:'Dirección: candado',kind:'code',q:'La puerta de la dirección tiene un candado de 3 números. Grabado en la madera:',big:'"Lo que esconden los profesores"',answer:[pd.join('')],door:'dir',hint:'Los tres números están en la Sala de Profesores, en el ala sur: ponelos en orden (1°, 2° y 3°).'};
+}
+function migrateSouth(){ var G=S.G, used={}, wasDir=!!S.solved.d_dir; STATIONS.forEach(function(st){ if(!G.items[st[0]]){ var q=st[4]==='mat'?mathQ():bankQ(st[4],used); G.items[st[0]]={title:st[2],intro:st[3],cat:q.cat,q:q.q,kind:q.kind,opts:q.opts,answer:q.answer,n:q.n}; } });
+  addSouth(G,G.items.d_dir); if(wasDir){ ['d_compu','monitor','teclado','impresora','llave','d_prof','carpeta','cafetera','boletin'].forEach(function(k){ S.solved[k]=true; }); S.flags.llaveOut=true; } }
+function showLlave(announce){ var k=S.G.llave; if(!k||!W.llave) return; W.llave.position.set(k.x,.03,k.z); W.llave.visible=!S.solved.llave; if(!S.solved.llave){ addSpark('llave',k.x,.35,k.z); placeSparks(); }
+  if(announce) setTimeout(function(){ snd.thud(.6); say('Afuera se escuchó algo metálico… En el patio, '+junto(k.lugar)+', algo brilla.'); },1600); }
+function takeLlave(){ if(S.solved.llave) return; S.solved.llave=true; W.llave.visible=false; removeSpark('llave'); addNote(ITEMS.llave.note); snd.chime(); say('¡Encontraste la llave de la Sala de Profesores! La sala está en el pasillo sur.'); }
 function cajaluzItem(){ return {kind:'task',task:'cables',cat:'tarea',title:'La caja de luz del patio',intro:'Es la caja de luz que le da corriente al teclado de la SALIDA. Alguien arrancó los cables. Uní cada cable con el de su mismo color.',q:'Conectá los cables',reward:'¡Volvió la luz! Se escucha un "bip" lejos, del lado de la salida: el teclado ya tiene corriente.',note:'Caja de luz del patio: conectada (la salida tiene corriente)'}; }
 function newGame(){
   var used={}, G={items:{}, ids:[]};
@@ -896,7 +925,7 @@ function newGame(){
   /* Gimnasio: 3 letters + the first one on the door */
   var w4=pick(WORDS4), l4=shuffle(w4[0].slice(1).split(''));
   ['tablero','trofeos','mochila'].forEach(function(id,i){ piece(id,['El tablero parpadea y muestra una letra','En la base del trofeo hay una letra grabada','En la última hoja hay una letra enorme'][i]+': '+l4[i],'Letra ('+['tablero','trofeo','mochila'][i]+'): '+l4[i]); });
-  G.items.d_dir={title:'Dirección: cerradura de letras',kind:'word',q:'La puerta de la dirección tiene 4 ruedas con letras. La primera ya está puesta:',big:w4[0][0]+' _ _ _   ·   "'+w4[1]+'"',answer:[norm(w4[0])],door:'dir',hint:'La palabra empieza con '+w4[0][0]+'. Usá las tres letras del gimnasio para completarla.'};
+  addSouth(G,{kind:'word',big:w4[0][0]+' _ _ _   ·   "'+w4[1]+'"',answer:[norm(w4[0])],hint:'La palabra empieza con '+w4[0][0]+'. Usá las tres letras del gimnasio para completarla.'});
   /* Dirección: exit needs the aula clock */
   var ch=rnd(1,12), cm=rnd(1,59); G.clock={h:ch,m:cm};
   var mm=(cm<10?'0':'')+cm;
@@ -1220,6 +1249,8 @@ function buildExpansion(fakeWin){
   W.mirrors=W.mirrors||[];
   NEWROOMS.forEach(function(r){ var key=(r[0]==='banoN'||r[0]==='banoV')?'lab':(r[0]==='prof'?'dir':'esc'); room(r[2],r[3],34,42,key,(r[0]==='banoN'||r[0]==='banoV'||r[0]==='compu')?'tileW':'tile');
     makeDoor(r[0],r[4],34,'x',-1.75,r[1],-1); setDoor(r[0],true,true); });
+  tag(doors.compu.leaf,'d_compu'); tag(doors.prof.leaf,'d_prof'); addSpark('d_compu',15.4,1.25,33.85); addSpark('d_prof',43.4,1.25,33.85);
+  box(.07,.09,.05,M({color:0x888880,metalness:.8,roughness:.3}),1.2,1.05,-.07,{parent:doors.compu.g}); cyl(.05,.05,.04,M({color:0xb89a5a,metalness:.85,roughness:.3}),1.2,1.12,-.06,{parent:doors.prof.g}).rotation.x=PI/2;
   /* Aula 5°A: messy classroom */
   [[0,37.5],[1.6,37.5],[4.4,37.5],[6,37.5],[0,39.3],[4.4,39.3],[6,39.3]].forEach(function(q,i){ var dk=desk(q[0],q[1],PI); if(i%3===1){ dk.rotation.z=1.4; dk.position.y=.3; } });
   plane(3,1.3,M({map:texBoard('¿DÓNDE ESTÁ MARTINA?'),roughness:.95}),3,1.6,41.88,PI);
@@ -1237,6 +1268,22 @@ function buildExpansion(fakeWin){
   [[41.6,37],[43,37],[44.4,37],[41.6,39],[43,39],[44.4,39]].forEach(function(c,i){ chair(c[0],c[1],i<3?0:PI); });
   for(var cu=0;cu<5;cu++) cyl(.04,.035,.09,M({color:[0xd8d0c0,0x8a2a20,0x2a4a8a][cu%3],roughness:.4}),41.8+cu*.6,.86,37.8+(cu%2)*.4,{});
   box(2.2,.8,.8,M({color:0x3a2a3a,roughness:.9}),46.6,.4,40.9,{col:true,cast:true}); plane(1.8,1.1,M({map:texNews()}),40,1.7,41.88,PI);
+  /* puzzle objects in Computación and Profesores */
+  var beige=M({color:0xc8c0a8,roughness:.6});
+  box(1.4,.75,.7,M({color:0x4a3826,roughness:.6}),11.3,.375,35.5,{col:true,cast:true});
+  var mon=new THREE.Group(); mon.position.set(11.3,.75,35.6); scene.add(mon); box(.55,.45,.48,beige,0,.24,0,{parent:mon,cast:true});
+  plane(.44,.32,new THREE.MeshBasicMaterial({map:ct(256,192,function(x,w,h){ x.fillStyle='#062a10'; x.fillRect(0,0,w,h); x.fillStyle='#4cff7a'; x.font='bold 22px monospace'; x.fillText('C:\\> AYUDA',14,40); x.fillText('C:\\> NO PUEDO',14,76); x.fillText('C:\\> SALIR_',14,112); for(var i=0;i<h;i+=4){ x.fillStyle='rgba(0,0,0,.25)'; x.fillRect(0,i,w,2); } })}),0,.25,-.245,PI,0,mon); tagAll(mon,'monitor'); addSpark('monitor',11.3,1.3,35.3);
+  var kb=box(.46,.03,.16,beige,18.65,.81,36.7,{cast:true}); tag(kb,'teclado'); addSpark('teclado',18.65,1.05,36.7);
+  box(.6,.7,.5,M({color:0x3a3a3a,metalness:.4,roughness:.6}),19.2,.35,35.4,{col:true,cast:true}); var prn=new THREE.Group(); prn.position.set(19.2,.7,35.4); scene.add(prn);
+  box(.5,.22,.4,beige,0,.11,0,{parent:prn,cast:true}); box(.3,.01,.25,M({color:0xf0ece0}),0,.23,.05,{parent:prn}); tagAll(prn,'impresora'); addSpark('impresora',19.2,1.25,35.4);
+  var fol=box(.32,.03,.24,M({color:0x2a4a8a,roughness:.7}),42.2,.825,38.35,{cast:true}); tag(fol,'carpeta'); addSpark('carpeta',42.2,1.05,38.35);
+  var cof=new THREE.Group(); cof.position.set(46.6,.8,40.9); scene.add(cof); box(.26,.36,.24,M({color:0x1a1a1a,roughness:.4}),0,.18,0,{parent:cof,cast:true}); cyl(.08,.09,.16,M({color:0x6a4a2a,transparent:true,opacity:.8,roughness:.1}),0,.1,-.08,{parent:cof}); tagAll(cof,'cafetera'); addSpark('cafetera',46.6,1.35,40.8);
+  var cork=new THREE.Group(); cork.position.set(45.4,1.6,41.88); cork.rotation.y=PI; scene.add(cork); box(1.3,.85,.04,M({color:0x9a7040,roughness:1}),0,0,0,{parent:cork});
+  [[-.4,.2,0xf0ece0],[.1,.18,0xe8d870],[.42,-.15,0xf0ece0],[-.2,-.2,0xb8d8f0]].forEach(function(q){ box(.3,.24,.005,M({color:q[2],roughness:1}),q[0],q[1],-.025,{parent:cork}); }); tagAll(cork,'boletin'); addSpark('boletin',45.4,1.7,41.6);
+  /* the key that ends up in the courtyard */
+  W.llave=new THREE.Group(); scene.add(W.llave); var brass=M({color:0xc89a3a,metalness:.85,roughness:.3,emissive:0x2a1a04});
+  var kr=new THREE.Mesh(new THREE.TorusGeometry(.045,.013,8,16),brass); kr.rotation.x=PI/2; kr.position.x=-.09; W.llave.add(kr); box(.16,.018,.02,brass,.03,0,0,{parent:W.llave}); box(.02,.018,.05,brass,.09,0,.025,{parent:W.llave}); box(.02,.018,.035,brass,.06,0,.02,{parent:W.llave});
+  W.llave.scale.setScalar(1.8); W.llave.rotation.y=.7; W.llave.visible=false; tagAll(W.llave,'llave');
   /* Portería: the janitor's room */
   box(1.6,.75,.8,wood2,52,.375,40.8,{col:true,cast:true}); var tv=box(.6,.45,.45,M({color:0x2a2a2a}),52,1.0,40.9,{cast:true}); W.tvScreen=plane(.48,.34,new THREE.MeshBasicMaterial({color:0x9aa6b0}),52,1.0,40.66,PI);
   box(1.9,.35,.85,M({color:0x4a4a3a,roughness:1}),56.6,.25,38.5,{col:true,cast:true}); plane(1.2,.9,M({map:ct(256,192,function(x,w,h){ x.fillStyle='#6a4a2a'; x.fillRect(0,0,w,h); for(var i=0;i<12;i++){ x.fillStyle='#222'; x.beginPath(); x.arc(30+(i%6)*40,50+Math.floor(i/6)*70,5,0,7); x.fill(); if(i%4!==2){ x.fillStyle='#c8a040'; x.fillRect(27+(i%6)*40,58+Math.floor(i/6)*70,6,24); } } grime(x,w,h,20,.3); })}),50.12,1.6,37,PI/2);
@@ -1551,10 +1598,11 @@ function applyGame(){
   removeDoorCol(); ZC=null; hunt=null; finalRun=null; cineOn=false; hideCountdown(); $('vents').hidden=true; $('lifeMsg').hidden=true; W.cineL.intensity=0;
   if(S.hidden){ S.px=S.hidden.px; S.pz=S.hidden.pz; S.hidden=null; }
   enc=null; tchReset(false); sta={cd:4,on:false,chk:0,watched:false,los:false,away:0,scr:0}; if(STA) STA.root.visible=false;
+  if(!S.G.items.d_compu) migrateSouth();
   if(!S.G.items.cajaluz){ S.G.items.cajaluz=cajaluzItem(); ITEMS.cajaluz=S.G.items.cajaluz; }
   if(S.flags.clockSeen&&S.solved.cajaluz&&!S.solved.salida) S.flags.finalArmed=true;
   ['aula','bib','lab','enf','mus','com','gim','dir'].forEach(function(k){ var unlocked=k==='aula'||S.solved['d_'+k], inside=S.rs&&S.rs.room===k&&S.rs.closed&&!S.rs.open&&!roomDone(k)&&!S.cleared[k]; setDoor(k,!!S.cleared[k]||(unlocked&&!inside),true); });
-  setDoor('salida',!!S.solved.salida,true); NEWROOMS.forEach(function(r){ setDoor(r[0],true,true); }); if(!S.got) S.got={}; Object.keys(W.bonus).forEach(function(k){ W.bonus[k].visible=!S.got[k]; }); if(!S.pilaT) S.pilaT={}; if(S.bat===undefined){ S.bat=100; S.lampOn=true; } Object.keys(W.pilas).forEach(function(k){ W.pilas[k].visible=S.pilaT[k]===undefined; }); batShown=-1; $('lampBtn').classList.toggle('off',!S.lampOn); $('lampBtn').textContent=S.lampOn?'Linterna':'Linterna: apagada'; $('mapov').hidden=true;
+  setDoor('salida',!!S.solved.salida,true); NEWROOMS.forEach(function(r){ setDoor(r[0],true,true); }); setDoor('compu',!!S.solved.d_compu,true); setDoor('prof',!!S.solved.d_prof,true); if(W.llave){ if(S.flags.llaveOut) showLlave(false); else W.llave.visible=false; } if(!S.got) S.got={}; Object.keys(W.bonus).forEach(function(k){ W.bonus[k].visible=!S.got[k]; }); if(!S.pilaT) S.pilaT={}; if(S.bat===undefined){ S.bat=100; S.lampOn=true; } Object.keys(W.pilas).forEach(function(k){ W.pilas[k].visible=S.pilaT[k]===undefined; }); batShown=-1; $('lampBtn').classList.toggle('off',!S.lampOn); $('lampBtn').textContent=S.lampOn?'Linterna':'Linterna: apagada'; $('mapov').hidden=true;
   W.spray.visible=false; if(S.sprayRoom&&!S.hasSpray&&!S.cleared[S.sprayRoom]) S.sprayRoom=null; $('sprayBtn').hidden=!S.hasSpray; renderLives();
   W.fallen.visible=!!S.seen.estante; W.torso.rotation.z=S.flags.bodyUp?-1.1:0; W.doll.position.set(53.9,0,-8.7); W.doll.rotation.y=-.45; doll.moves=0;
   W.ball.position.set(66,.12,12.5); ghost.visible=false; runner=null; glimpse=null; behind=null; ballAnim=null; lightsOff=false; W.mirrorFace.visible=false;
@@ -1647,6 +1695,7 @@ function update(dt,time){
   /* swings, flag and the janitor's TV */
   if(W.sky) W.sky.position.copy(camera.position);
   if(W.spray.visible&&!busy&&!cineOn&&Math.hypot(W.spray.position.x-S.px,W.spray.position.z-S.pz)<1.2) pickupSpray();
+  if(W.llave&&W.llave.visible&&!busy&&!cineOn&&Math.hypot(W.llave.position.x-S.px,W.llave.position.z-S.pz)<1.1) takeLlave();
   /* flashlight battery */
   if(S.running&&!busy&&!cineOn&&$('modal').hidden&&S.lampOn&&S.bat>0){ S.bat=Math.max(0,S.bat-dt/1.5); if(S.bat<20&&!S.flags.batLow){ S.flags.batLow=true; say('¡La linterna se está quedando sin batería! Buscá pilas (brillan en el piso).'); } if(S.bat===0) say('Se acabó la batería. Casi no ves nada: buscá pilas o volvé sobre tus pasos.'); }
   if(S.bat>=20) S.flags.batLow=false;
@@ -1991,7 +2040,8 @@ function roomSolved(id){
   var room=null; STATIONS.forEach(function(s){ if(s[0]===id) room=s[1]; }); if(!room) return;
   var n=roomStations(room).filter(function(k){ return S.solved[k]; }).length;
   if(room==='enf'&&n===2&&!S.flags.bodyUp){ S.flags.bodyUp=true; S.flags.pendingBody=true; }
-  if(roomDone(room)&&!S.cleared[room]&&S.sprayRoom!==room) S.flags.pendingSpray=room;
+  if(ROOMDOOR[room]&&roomDone(room)&&!S.cleared[room]&&S.sprayRoom!==room) S.flags.pendingSpray=room;
+  if(room==='compu'&&roomDone('compu')&&!S.flags.llaveOut){ S.flags.llaveOut=true; showLlave(true); }
 }
 function afterClose(){
   var F=S.flags;
@@ -2008,6 +2058,9 @@ function openItem(id){
   var it=ITEMS[id]; if(!it) return;
   if(it.kind==='hide'){ hideIn(targetObj); return; }
   if(it.kind==='pila'){ takePila(id); return; }
+  if(it.kind==='pickup'){ if(id==='llave') takeLlave(); return; }
+  if(it.kind==='lockkey'){ if(S.solved[id]){ say('Ya está abierta.'); return; }
+    if(S.solved[it.needs]){ S.solved[id]=true; removeSpark(id); openDoor(it.door); return; } }
   if(it.kind==='bonus'){ if(S.got[id]) return;
     if(it.bonus==='life'&&S.lives>=5){ say('Un botiquín. Tenés todas las vidas: dejalo acá para cuando lo necesites.'); return; }
     S.got[id]=true; if(W.bonus[id]) W.bonus[id].visible=false; removeSpark(id); snd.chime();
@@ -2017,6 +2070,7 @@ function openItem(id){
   curItem={id:id,it:it}; seqSel=[];
   var body=$('mBody'); body.innerHTML=''; $('mFb').textContent=''; $('mFb').className='feedback'; $('mTitle').textContent=it.title;
   function p(t,cls){ var e=document.createElement('p'); e.textContent=t; if(cls) e.className=cls; body.appendChild(e); return e; }
+  if(it.kind==='lockkey'){ p('La puerta de la Sala de Profesores está cerrada con llave. Por la cerradura se ve una mesa con tazas de café… y papeles.'); p(S.flags.llaveOut?'La llave quedó en el patio, '+junto(S.G.llave.lugar)+'.':'¿Dónde estará la llave? Quizás en Computación haya alguna pista.','chalk'); showModal(); return; }
   if(it.kind==='look'){ var first=!S.seen[id]; S.seen[id]=true; removeSpark(id); if(first&&special(id,function(){ p(it.q); addNote(it.note); showModal(); })) return; p(it.q); addNote(it.note); showModal(); return; }
   if(S.solved[id]){ p('Ya lo resolviste.'); if(it.reward) p(it.reward,'chalk'); showModal(); return; }
   if(it.door==='salida'&&S.solved[it.needs]&&!S.solved.cajaluz){ p('El teclado de la salida está apagado: no le llega corriente.'); p('Un cable sale de la pared y se va hacia el PATIO. Buscá la caja de luz allá.','chalk'); showModal(); return; }
@@ -2162,7 +2216,7 @@ function submit(val){
   else fb.textContent='Incorrecto. Probá de nuevo.';
   var inp=$('ans'); if(inp) inp.select(); return false;
 }
-var DOORMSG={bib:'¡Clic! El candado de la biblioteca se abrió.',lab:'Las ruedas encajan. La puerta del laboratorio se abre sola.',enf:'Los tubos se iluminan. La puerta de la enfermería se abre.',mus:'El candado de la cruz roja se abre. La sala de música te espera.',com:'El tecladito toca la melodía completa y la puerta del comedor se abre.',gim:'¡Clic! La puerta del gimnasio se abre con un chirrido larguísimo.',dir:'Las cuatro letras encajan. La dirección está abierta.'};
+var DOORMSG={compu:'Las ruedas encajan. La puerta de Computación se abre con un chirrido. Las pantallas viejas se prenden solas.',prof:'La llave gira con un ruido seco. La Sala de Profesores está abierta.',bib:'¡Clic! El candado de la biblioteca se abrió.',lab:'Las ruedas encajan. La puerta del laboratorio se abre sola.',enf:'Los tubos se iluminan. La puerta de la enfermería se abre.',mus:'El candado de la cruz roja se abre. La sala de música te espera.',com:'El tecladito toca la melodía completa y la puerta del comedor se abre.',gim:'¡Clic! La puerta del gimnasio se abre con un chirrido larguísimo.',dir:'Las cuatro letras encajan. La dirección está abierta.'};
 function openDoor(door){
   snd.creak();
   if(door==='salida'){ busy=true; setDoor('salida',true); var f=$('fade'); f.textContent='La puerta se abre… pero no da a la calle. Es otro pasillo. Y algo respira detrás tuyo.'; f.classList.add('on'); snd.breath(); setTimeout(function(){ f.textContent=''; startChase(false); },2600); return; }
@@ -2241,7 +2295,7 @@ function lose(){
 function stats(){ var b=$('endStats'); b.innerHTML=''; Array.prototype.forEach.call(arguments,function(s){ var d=document.createElement('div'); d.className='stat'; var x=document.createElement('b'); x.textContent=s[0]; var y=document.createElement('span'); y.textContent=s[1]; d.appendChild(x); d.appendChild(y); b.appendChild(d); }); }
 function showBest(){ var b=parseInt(store('escuela8_best')||'0',10), el=$('bestTxt'); if(b){ el.hidden=false; el.textContent='Mejor tiempo en este dispositivo: '+fmt(b); } else el.hidden=true; }
 
-window.__escuela={wins:function(){ return W.wins.map(function(w){ return [w.x,w.y,w.z,w.ry]; }); }, winScare:function(i){ windowScare(W.wins[i]); }, mirScare:function(i){ mirrorScare(W.mirrors[i]); }, mirs:function(){ return W.mirrors.map(function(w){ return [w.x,w.y,w.z,w.ry]; }); }, scream:function(){ screamer2D(); }, wr:function(){ if(!WR) return null; var n=0,cp=0; WR.traverse(function(o){ if(o.isMesh){ n++; cp=[].concat(o.material)[0].clippingPlanes.length; } }); WR.updateMatrixWorld(true); var bx=new THREE.Box3().setFromObject(WR), gb=new THREE.Box3().setFromObject(ghost); return {bb:[bx.min.toArray(),bx.max.toArray()].map(function(a){return a.map(function(v){return +v.toFixed(2);});}),gb:[gb.min.y,gb.max.y],v:WR.visible,p:WR.position.toArray().map(function(v){return +v.toFixed(2);}),n:n,cp:cp,lc:renderer.localClippingEnabled,pl:WCLIP.map(function(q){ return [q.normal.x,q.normal.z,+q.constant.toFixed(2)]; })}; }, wrAt:function(x,y,z){ WR.position.set(x,y,z); WR.rotation.set(0,0,0); WR.visible=true; var info=[]; WR.traverse(function(o){ info.push(o.type+':'+o.visible+':'+(o.isMesh?[].concat(o.material).map(function(m){ return m.type+'/'+m.visible+'/'+m.opacity+'/'+m.transparent; }).join(','):'')); }); return info; }, sprayTest:function(){ sprayHit(); }, coverT:function(t){ if(zombie.cover) zombie.cover.t=t; }, glass:function(i,ms,mir){ glassWraith(mir?W.mirrors[i]:W.wins[i],ms); }, noclip:function(){ WR.traverse(function(o){ if(o.isMesh) [].concat(o.material).forEach(function(m){ m.clippingPlanes=null; m.needsUpdate=true; }); }); }, ghostReal:function(){ return ghostReal; }, tch:function(){ return {mode:tch.mode,vis:tch.vis,ready:TCH&&TCH.ready,v:TCH&&TCH.root.visible,p:TCH&&[+TCH.root.position.x.toFixed(1),+TCH.root.position.z.toFixed(1)],clip:TCH&&TCH.curName}; }, sta:function(){ return {on:sta.on,w:sta.watched,los:sta.los,cd:sta.cd,v:STA&&STA.root.visible,p:STA&&[+STA.root.position.x.toFixed(1),+STA.root.position.z.toFixed(1)]}; }, tchAt:function(x,z,h){ TCH.root.position.set(x,0,z); tch.h=h||0; tch.cd=0; }, staAt:function(x,z){ STA.root.position.set(x,0,z); STA.root.visible=true; sta.on=true; sta.cd=0; }, get S(){return S;}, get I(){return ITEMS;}, openItem:openItem, submit:submit, tp:function(x,z,yaw){ S.px=x; S.pz=z; if(yaw!==undefined) S.yaw=yaw; }, get busy(){return busy;}, dollPos:function(){ return [W.doll.position.x,W.doll.position.z]; }, st:function(){ return {enc:enc,zone:zone, rs:S.rs, lives:S.lives, ZC:ZC&&ZC.mode, hunt:hunt, final:finalRun, hidden:!!S.hidden, cine:cineOn, zv:zombie&&zombie.root.visible, zp:zombie&&[zombie.root.position.x.toFixed(1),zombie.root.position.z.toFixed(1)], spray:S.hasSpray, cleared:S.cleared, sv:W.spray.visible}; }, hunt:function(){ S.huntCd=1; }, targ:function(){ return target; }, zom:function(x,z,clip,ts){ zShow(x,z,clip); if(ts!==undefined) zombie.cur.timeScale=ts; }, ghostAt:function(d,v){ setGhostFace(v||0); var f=fwd(); ghost.position.set(S.px+f.x*d,-.08,S.pz+f.z*d); ghost.lookAt(S.px,0,S.pz); ghost.visible=true; }, dbg:function(){ return {gv:ghost&&ghost.visible, gp:ghost&&[ghost.position.x,ghost.position.z], behind:!!behind, runner:!!runner, glimpse:!!glimpse, cam:[camera.position.x,camera.position.y,camera.position.z,camera.rotation.y], gy:ghost.position.y, gpar:ghost.parent&&ghost.parent.type, fv:ghostFace.visible, sc:ghost.scale.x}; }};
+window.__escuela={wins:function(){ return W.wins.map(function(w){ return [w.x,w.y,w.z,w.ry]; }); }, winScare:function(i){ windowScare(W.wins[i]); }, mirScare:function(i){ mirrorScare(W.mirrors[i]); }, mirs:function(){ return W.mirrors.map(function(w){ return [w.x,w.y,w.z,w.ry]; }); }, scream:function(){ screamer2D(); }, wr:function(){ if(!WR) return null; var n=0,cp=0; WR.traverse(function(o){ if(o.isMesh){ n++; cp=[].concat(o.material)[0].clippingPlanes.length; } }); WR.updateMatrixWorld(true); var bx=new THREE.Box3().setFromObject(WR), gb=new THREE.Box3().setFromObject(ghost); return {bb:[bx.min.toArray(),bx.max.toArray()].map(function(a){return a.map(function(v){return +v.toFixed(2);});}),gb:[gb.min.y,gb.max.y],v:WR.visible,p:WR.position.toArray().map(function(v){return +v.toFixed(2);}),n:n,cp:cp,lc:renderer.localClippingEnabled,pl:WCLIP.map(function(q){ return [q.normal.x,q.normal.z,+q.constant.toFixed(2)]; })}; }, wrAt:function(x,y,z){ WR.position.set(x,y,z); WR.rotation.set(0,0,0); WR.visible=true; var info=[]; WR.traverse(function(o){ info.push(o.type+':'+o.visible+':'+(o.isMesh?[].concat(o.material).map(function(m){ return m.type+'/'+m.visible+'/'+m.opacity+'/'+m.transparent; }).join(','):'')); }); return info; }, apply:function(){ applyGame(); }, doorOpen:function(id){ return doors[id].target!==0; }, llave:function(){ return {v:W.llave.visible,p:[W.llave.position.x,W.llave.position.z],k:S.G.llave}; }, sprayTest:function(){ sprayHit(); }, coverT:function(t){ if(zombie.cover) zombie.cover.t=t; }, glass:function(i,ms,mir){ glassWraith(mir?W.mirrors[i]:W.wins[i],ms); }, noclip:function(){ WR.traverse(function(o){ if(o.isMesh) [].concat(o.material).forEach(function(m){ m.clippingPlanes=null; m.needsUpdate=true; }); }); }, ghostReal:function(){ return ghostReal; }, tch:function(){ return {mode:tch.mode,vis:tch.vis,ready:TCH&&TCH.ready,v:TCH&&TCH.root.visible,p:TCH&&[+TCH.root.position.x.toFixed(1),+TCH.root.position.z.toFixed(1)],clip:TCH&&TCH.curName}; }, sta:function(){ return {on:sta.on,w:sta.watched,los:sta.los,cd:sta.cd,v:STA&&STA.root.visible,p:STA&&[+STA.root.position.x.toFixed(1),+STA.root.position.z.toFixed(1)]}; }, tchAt:function(x,z,h){ TCH.root.position.set(x,0,z); tch.h=h||0; tch.cd=0; }, staAt:function(x,z){ STA.root.position.set(x,0,z); STA.root.visible=true; sta.on=true; sta.cd=0; }, get S(){return S;}, get I(){return ITEMS;}, openItem:openItem, submit:submit, tp:function(x,z,yaw){ S.px=x; S.pz=z; if(yaw!==undefined) S.yaw=yaw; }, get busy(){return busy;}, dollPos:function(){ return [W.doll.position.x,W.doll.position.z]; }, st:function(){ return {enc:enc,zone:zone, rs:S.rs, lives:S.lives, ZC:ZC&&ZC.mode, hunt:hunt, final:finalRun, hidden:!!S.hidden, cine:cineOn, zv:zombie&&zombie.root.visible, zp:zombie&&[zombie.root.position.x.toFixed(1),zombie.root.position.z.toFixed(1)], spray:S.hasSpray, cleared:S.cleared, sv:W.spray.visible}; }, hunt:function(){ S.huntCd=1; }, targ:function(){ return target; }, zom:function(x,z,clip,ts){ zShow(x,z,clip); if(ts!==undefined) zombie.cur.timeScale=ts; }, ghostAt:function(d,v){ setGhostFace(v||0); var f=fwd(); ghost.position.set(S.px+f.x*d,-.08,S.pz+f.z*d); ghost.lookAt(S.px,0,S.pz); ghost.visible=true; }, dbg:function(){ return {gv:ghost&&ghost.visible, gp:ghost&&[ghost.position.x,ghost.position.z], behind:!!behind, runner:!!runner, glimpse:!!glimpse, cam:[camera.position.x,camera.position.y,camera.position.z,camera.rotation.y], gy:ghost.position.y, gpar:ghost.parent&&ghost.parent.type, fv:ghostFace.visible, sc:ghost.scale.x}; }};
 function start(data){ if(data&&data.S&&data.S.G){ S=data.S; S.running=false; setMode(S.mode); $('resumeBtn').hidden=false; } showBest(); }
 if(window.claude&&window.claude.hot){ try{ window.claude.hot.snapshot(function(){ return {S:JSON.parse(JSON.stringify(S))}; }); }catch(e){} }
 if(window.claude&&window.claude.hot&&window.claude.hot.ready) window.claude.hot.ready(start); else start(window.claude&&window.claude.hot&&window.claude.hot.data||{});
