@@ -567,6 +567,7 @@ function paso(dt){
 let tPrev = 0;
 function bucle(now){
   const dt = Math.min(0.05, (now-tPrev)/1000 || 0.016); tPrev = now;
+  if(modo!=='mundo' && document.pointerLockElement) document.exitPointerLock();
   if(modo==='mundo' || modo==='vend'){ animarMundo(dt); renderMundo(); }
   else if(modo==='mini'){ mjBucle(dt); }
   else{
@@ -1434,7 +1435,7 @@ function entrarMundo(){
   document.body.classList.add('en-mundo'); document.body.classList.remove('en-juego');
   $('mundo').hidden = false; $('bSalirJ').hidden = true; $('inicio').hidden = true;
   mundoHud();
-  const h = $('mhint'); if(!h.textContent){ h.dataset.fijo = '1'; h.textContent = matchMedia('(pointer:coarse)').matches ? 'Mové el dedo izquierdo para caminar y el derecho para mirar.' : 'W A S D para caminar · arrastrá con el mouse para mirar · E para usar.'; setTimeout(()=>{ delete h.dataset.fijo; mundoHud(); }, 7000); }
+  const h = $('mhint'); if(!h.textContent){ h.dataset.fijo = '1'; h.textContent = matchMedia('(pointer:coarse)').matches ? 'Mové el dedo izquierdo para caminar y el derecho para mirar.' : 'Hacé clic una vez y después mirás moviendo el mouse · W A S D para caminar · E para usar · Esc suelta el mouse.'; setTimeout(()=>{ delete h.dataset.fijo; mundoHud(); }, 7000); }
 }
 function entrarMaquina(){
   modo = 'juego'; jugando = true; document.body.classList.remove('en-mundo'); document.body.classList.add('en-juego');
@@ -1649,6 +1650,7 @@ addEventListener('keydown', e=>{ if(modo==='mini' && mj){ mj.key && mj.key(e.key
 canvas.addEventListener('pointerdown', e=>{
   if(modo !== 'mundo') return;
   e.stopImmediatePropagation();
+  if(e.pointerType === 'mouse'){ try{ if(document.pointerLockElement !== canvas) canvas.requestPointerLock(); }catch(_){} return; }
   const izq = e.clientX < innerWidth*.45 && e.pointerType === 'touch';
   if(izq && !ptr.joy){ ptr.joy = {id:e.pointerId, x0:e.clientX, y0:e.clientY, dx:0, dy:0}; const j = $('joy'); j.hidden = false; j.style.left = e.clientX+'px'; j.style.top = e.clientY+'px'; $('joyK').style.transform = 'translate(0,0)'; }
   else if(!ptr.look){ ptr.look = {id:e.pointerId, x:e.clientX, y:e.clientY, mv:0}; }
@@ -1656,6 +1658,7 @@ canvas.addEventListener('pointerdown', e=>{
 }, true);
 canvas.addEventListener('pointermove', e=>{
   if(modo !== 'mundo') return; e.stopImmediatePropagation();
+  if(e.pointerType === 'mouse'){ if(e.movementX || e.movementY){ jug.yaw -= e.movementX*.0026; jug.pitch = Math.max(-.6, Math.min(.6, jug.pitch - e.movementY*.002)); } return; }
   if(ptr.joy && ptr.joy.id === e.pointerId){ let dx = (e.clientX-ptr.joy.x0)/50, dy = (e.clientY-ptr.joy.y0)/50; const l = Math.hypot(dx,dy); if(l > 1){ dx /= l; dy /= l; } if(l < .12){ dx = 0; dy = 0; } ptr.joy.dx = dx; ptr.joy.dy = dy; $('joyK').style.transform = 'translate('+(dx*38)+'px,'+(dy*38)+'px)'; }
   else if(ptr.look && ptr.look.id === e.pointerId){ if(e.pointerType==='mouse' && !e.buttons) return; jug.yaw -= (e.clientX-ptr.look.x)*.0048; jug.pitch = Math.max(-.6, Math.min(.6, jug.pitch - (e.clientY-ptr.look.y)*.0036)); ptr.look.x = e.clientX; ptr.look.y = e.clientY; }
 }, true);
