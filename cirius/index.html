@@ -183,6 +183,28 @@ h1,h2,h3{font-family:var(--f-display);font-weight:400;text-wrap:balance;margin:0
 .task{display:flex;flex-direction:column;gap:10px}
 .taskInfo{margin:0;font-weight:700;min-height:1.3em;color:#2d5a2a}
 .taskInfo.bad{color:#a0101a}
+.slide{display:grid;grid-template-columns:repeat(3,64px);gap:4px;justify-content:center}
+.slide button{height:64px;font-size:1.5rem;font-weight:800;border:2px solid #3a2a1a;border-radius:4px;color:#fff;text-shadow:0 1px 3px #000}
+.slide .hole{background:#2a2620;border-style:dashed}
+.mem{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mem button{height:58px;font-size:1.7rem;background:#3a2a4a;color:#e8dcc0;border:1px solid #1a1020;border-radius:6px}
+.mem button.up{background:#fff9e6;color:#111}.mem button.ok{background:#9fd3a0;border-color:#4a8a4a}
+.lights{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;background:#111;padding:8px;border-radius:6px;width:max-content;margin:0 auto}
+.lights button{height:64px;border:0;border-radius:4px;background:#1a2a1a}.lights button.on{background:#5cff8a;box-shadow:0 0 12px #5cff8a}
+.bal{position:relative;height:130px;margin:4px 0}
+.bal .post{position:absolute;left:50%;top:46px;width:8px;margin-left:-4px;height:80px;background:#3a2a1a}
+.bal .beam{position:absolute;left:12%;right:12%;top:40px;height:8px;background:#5a4a3a;border-radius:4px;transition:transform .35s}
+.bal .pl{position:absolute;top:10px;width:110px;padding:8px 0;text-align:center;background:#c8b890;border-radius:0 0 40px 40px;font-weight:800;font-size:.95rem;color:#1d1a14}
+.bal .pl.l{left:-55px}.bal .pl.r{right:-55px}
+.wts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.wts button{min-width:54px;padding:10px 8px;font-weight:800;background:#d8d0bc;border:2px solid #6a5a4a;border-radius:6px;color:#1d1a14}
+.wts button.on{background:#e8c040;border-color:#8a6a10}
+.sudo{display:grid;grid-template-columns:repeat(4,54px);border:3px solid #1d1a14;width:max-content;margin:0 auto}
+.sudo button{height:54px;font-size:1.4rem;font-weight:800;background:#fff9e6;border:1px solid #b9ad8c;color:#2a5a9a;border-radius:0}
+.sudo button.giv{color:#1d1a14;background:#e2d6b8}.sudo button.bR{border-right:3px solid #1d1a14}.sudo button.bB{border-bottom:3px solid #1d1a14}
+.mz{display:block;margin:0 auto;background:#f4ecd4;border-radius:4px;max-width:100%}
+.mzpad{display:grid;grid-template-columns:repeat(3,56px);gap:4px;justify-content:center;margin-top:6px}
+.mzpad button{height:46px;font-size:1.3rem;background:#1d1a14;color:#f2ead2;border:0;border-radius:4px}
 .tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .tgrid button{padding:12px 0;font-size:1.2rem;font-weight:700;background:#fff9e6;border:1px solid #b9ad8c;border-radius:4px;color:#1d1a14}
 .tgrid button.ok{background:#9fd3a0;border-color:#4a8a4a;color:#1d3a1d}
@@ -888,9 +910,15 @@ function newGame(){
     microscopio:{task:'calibrar',title:'El microscopio',intro:'El microscopio está desenfocado. Apretá «¡Ahora!» cuando la aguja esté en la zona verde. Hacelo 3 veces para enfocarlo.',q:'Enfocá el microscopio'},
     lamina:{task:'pulso',title:'El monitor cardíaco',intro:'Al lado de la lámina hay un monitor cardíaco viejo que se prende solo. Contá cuántos latidos hay en 10 segundos.',q:'Tomá el pulso'},
     bombo:{task:'simon',title:'Los tambores',intro:'Los tambores se iluminan y suenan solos. Mirá el orden y repetilo tocándolos. Son tres rondas.',q:'Repetí el ritmo'},
+    mapa:{task:'deslizar',title:'El mapa roto',intro:'El mapa se cayó y quedó cortado en pedazos. Deslizá las piezas hasta ordenarlas del 1 al 8, con el hueco abajo a la derecha.',q:'Armá el mapa'},
+    notaBib:{task:'memoria',title:'El fichero de la biblioteca',intro:'Al lado de la vela hay un fichero con tarjetas dadas vuelta. Encontrá todos los pares de dibujos iguales.',q:'Encontrá los pares'},
+    balanza:{task:'balanza',title:'La balanza',intro:'En un platillo de la balanza hay un frasco con un número escrito. Poné pesas en el otro platillo hasta que quede justo equilibrada.',q:'Equilibrá la balanza'},
+    mochila:{task:'laberinto',title:'El cuaderno de la mochila',intro:'En la mochila hay un cuaderno con un laberinto dibujado. Llevá el punto rojo hasta la salida verde.',q:'Resolvé el laberinto'},
+    monitor:{task:'luces',title:'La pantalla rota',intro:'La pantalla está llena de cuadraditos. Cada uno que tocás cambia él y los de al lado (arriba, abajo y a los costados). Prendelos todos.',q:'Prendé la pantalla'},
+    boletin:{task:'sudoku',title:'El sudoku del tablero',intro:'Entre los avisos hay un sudoku a medio hacer. Tocá cada casilla vacía para cambiar el número. En cada fila, cada columna y cada cuadrado de 2×2 tienen que estar el 1, el 2, el 3 y el 4.',q:'Completá el sudoku'},
     bandeja:{task:'basura',title:'La bandeja',intro:'La bandeja está llena de comida podrida mezclada con cubiertos. Tirá lo podrido al tacho y dejá los cubiertos en la bandeja.',q:'Limpiá la bandeja'}
   };
-  var tkeys=shuffle(Object.keys(TASKS).filter(function(k){ return TASKS[k].task!=='cables'; })).slice(0,3); tkeys.push(pick(['tablero','heladera']));
+  var tkeys=shuffle(Object.keys(TASKS).filter(function(k){ return TASKS[k].task!=='cables'; })).slice(0,7); tkeys.push(pick(['tablero','heladera']));
   tkeys.forEach(function(k){ var t=TASKS[k], it=G.items[k]; it.kind='task'; it.task=t.task; it.title=t.title; it.intro=t.intro; it.q=t.q; it.cat='tarea'; it.opts=null; it.answer=null; });
   function piece(id,reward,note){ G.items[id].reward=reward; G.items[id].note=note; }
   /* Aula: three digits with symbols */
@@ -938,7 +966,7 @@ function newGame(){
   return G;
 }
 function hintFor(it){
-  if(it.kind==='task') return {cables:'Tocá un cable de la izquierda y después el del mismo color a la derecha.',orden:'Buscá primero el 1, después el 2… Si te equivocás, empieza de nuevo.',calibrar:'Esperá a que la aguja esté justo en el medio del verde y recién ahí apretá.',pulso:'Contá cada «bip» en voz baja. Se acepta una diferencia de uno.',simon:'Mirá con atención y repetí en el mismo orden. Cada ronda agrega un golpe.',basura:'Lo podrido va al tacho. Cuchara, tenedor y vaso van a la bandeja.'}[it.task]||'Seguí las instrucciones.';
+  if(it.kind==='task') return {cables:'Tocá un cable de la izquierda y después el del mismo color a la derecha.',orden:'Buscá primero el 1, después el 2… Si te equivocás, empieza de nuevo.',calibrar:'Esperá a que la aguja esté justo en el medio del verde y recién ahí apretá.',pulso:'Contá cada «bip» en voz baja. Se acepta una diferencia de uno.',simon:'Mirá con atención y repetí en el mismo orden. Cada ronda agrega un golpe.',basura:'Lo podrido va al tacho. Cuchara, tenedor y vaso van a la bandeja.',deslizar:'Primero armá la fila de arriba (1, 2, 3), después la del medio. El hueco es tu ayudante.',memoria:'Acordate de dónde viste cada dibujo. Destapá primero las tarjetas que nunca viste.',luces:'Tocar dos veces el mismo cuadradito lo deja como estaba. Si te trabás, tocá Empezar de nuevo.',balanza:'Las pesas que elijas tienen que sumar exactamente el número del frasco.',sudoku:'Buscá una fila, columna o cuadrado al que le falte un solo número.',laberinto:'Truco: seguí siempre la pared de un mismo lado (por ejemplo, la derecha) y vas a llegar.'}[it.task]||'Seguí las instrucciones.';
   if(it.hint) return it.hint;
   if(it.kind==='opts'){ var wrong=it.opts.filter(function(o){ return o!==it.answer; }); wrong=shuffle(wrong).slice(0,2); return 'No es «'+wrong[0]+'» ni «'+wrong[1]+'».'; }
   if(it.kind==='text'){ var a=it.answer[0]; return 'Empieza con «'+a[0].toUpperCase()+'» y tiene '+a.replace(/ /g,'').length+' letras.'; }
@@ -2144,6 +2172,63 @@ function renderTask(type,body,done){
     function build(){ grid.innerHTML=''; next=1; shuffle([1,2,3,4,5,6,7,8,9,10,11,12]).forEach(function(n){ var b=el('button',null,String(n)); b.addEventListener('click',function(){ if(b.classList.contains('ok')) return;
         if(n===next){ b.classList.add('ok'); next++; snd.note(300+n*25,.2); if(next>12) finish(); } else { msg('Ese no era el '+next+'. Empezá de nuevo.',true); snd.wrong(); build(); } }); grid.appendChild(b); }); }
     build(); msg('Tocá los números del 1 al 12, en orden.');
+  }
+  else if(type==='deslizar'){
+    var sg=el('div','slide'), st=[1,2,3,4,5,6,7,8,0], mv=0, SLC=['','#4a7a3a','#6a8a3a','#8a7a3a','#3a6a7a','#7a5a3a','#5a7a5a','#8a5a4a','#4a5a8a'], GOAL='1,2,3,4,5,6,7,8,0'; box.appendChild(sg); box.appendChild(info);
+    function snb(i){ var r=Math.floor(i/3), c=i%3, o=[]; if(r>0) o.push(i-3); if(r<2) o.push(i+3); if(c>0) o.push(i-1); if(c<2) o.push(i+1); return o; }
+    var e0=8, pv=-1; for(var k=0;k<34;k++){ var cand=snb(e0).filter(function(j){ return j!==pv; }), j=pick(cand); st[e0]=st[j]; st[j]=0; pv=e0; e0=j; }
+    if(st.join()===GOAL){ var j2=snb(e0)[0]; st[e0]=st[j2]; st[j2]=0; }
+    function sdraw(){ sg.innerHTML=''; st.forEach(function(v,i){ var b=el('button',v?'':'hole',v?String(v):''); b.setAttribute('aria-label',v?'pieza '+v:'hueco');
+      if(v){ b.style.background=SLC[v]; b.addEventListener('click',function(){ var e=st.indexOf(0); if(snb(e).indexOf(i)<0){ msg('Esa pieza no está al lado del hueco.',true); return; } st[e]=v; st[i]=0; mv++; snd.step(.25); sdraw(); if(st.join()===GOAL){ snd.chime(); finish(); } else msg('Movimientos: '+mv); }); }
+      sg.appendChild(b); }); }
+    sdraw(); msg('Tocá una pieza que esté al lado del hueco para moverla. Ordenalas del 1 al 8.');
+  }
+  else if(type==='memoria'){
+    var syms=['🕯️','🔑','💀','🦇','🕷️','📕'], deck=shuffle(syms.concat(syms)), mg=el('div','mem'), opn=[], fnd=0, lck=false; box.appendChild(mg); box.appendChild(info);
+    deck.forEach(function(sy){ var b=el('button',null,'?'); b.setAttribute('aria-label','tarjeta'); b.addEventListener('click',function(){ if(lck||b.classList.contains('up')) return; b.classList.add('up'); b.textContent=sy; opn.push(b); snd.step(.3);
+      if(opn.length===2){ var a=opn[0], c=opn[1]; opn=[]; if(a.textContent===c.textContent){ a.classList.add('ok'); c.classList.add('ok'); fnd++; snd.note(480+fnd*40,.2); msg('Pares encontrados: '+fnd+' de 6'); if(fnd===6) finish(); }
+        else { lck=true; msg('No son iguales. Acordate dónde estaban.',true); setTimeout(function(){ if(!alive()) return; a.classList.remove('up'); c.classList.remove('up'); a.textContent='?'; c.textContent='?'; lck=false; },800); } } }); mg.appendChild(b); });
+    msg('Tocá dos tarjetas. Si son iguales, quedan dadas vuelta.');
+  }
+  else if(type==='luces'){
+    var lg=el('div','lights'), lon=[1,1,1,1,1,1,1,1,1], again=el('button','tbtn','Empezar de nuevo'), lstart; box.appendChild(lg); box.appendChild(info); box.appendChild(again);
+    function ltog(i){ var r=Math.floor(i/3), c=i%3; [[r,c],[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(function(q){ if(q[0]>=0&&q[0]<3&&q[1]>=0&&q[1]<3){ var k=q[0]*3+q[1]; lon[k]=1-lon[k]; } }); }
+    shuffle([0,1,2,3,4,5,6,7,8]).slice(0,3).forEach(ltog); lstart=lon.slice();
+    function ldraw(){ lg.innerHTML=''; lon.forEach(function(v,i){ var b=el('button',v?'on':''); b.setAttribute('aria-label','cuadradito '+(i+1)+(v?' prendido':' apagado')); b.addEventListener('click',function(){ ltog(i); snd.note(v?300:520,.12); ldraw(); if(lon.indexOf(0)<0){ snd.chime(); again.disabled=true; finish(); } }); lg.appendChild(b); }); }
+    again.addEventListener('click',function(){ lon=lstart.slice(); ldraw(); msg('Empezaste de nuevo.'); });
+    ldraw(); msg('Prendé todos los cuadraditos.');
+  }
+  else if(type==='balanza'){
+    var WS=[1,2,3,5,8], tgt=shuffle(WS.slice()).slice(0,3).reduce(function(a,b){ return a+b; },0), on2={}, bal=el('div','bal'), post=el('div','post'), beam=el('div','beam'), pl=el('div','pl l','Frasco: '+tgt+' kg'), pr=el('div','pl r','0 kg'), wts=el('div','wts');
+    beam.appendChild(pl); beam.appendChild(pr); bal.appendChild(post); bal.appendChild(beam); box.appendChild(bal); box.appendChild(wts); box.appendChild(info);
+    function bsum(){ var t=0; WS.forEach(function(w){ if(on2[w]) t+=w; }); return t; }
+    function bdraw(){ var t=bsum(); pr.textContent=t+' kg'; beam.style.transform='rotate('+Math.max(-16,Math.min(16,(t-tgt)*2.5))+'deg)'; if(t===tgt){ snd.chime(); msg('¡Equilibrada!'); finish(); } else msg(t<tgt?'Falta peso del lado de las pesas.':'Te pasaste: sacá alguna pesa.',t>tgt); }
+    WS.forEach(function(w){ var b=el('button',null,w+' kg'); b.addEventListener('click',function(){ on2[w]=!on2[w]; b.classList.toggle('on',!!on2[w]); snd.thud(.25); bdraw(); }); wts.appendChild(b); });
+    bdraw(); msg('Tocá las pesas para ponerlas o sacarlas del platillo.');
+  }
+  else if(type==='sudoku'){
+    var base=[[1,2,3,4],[3,4,1,2],[2,1,4,3],[4,3,2,1]], dm=shuffle([1,2,3,4]), rows=(Math.random()<.5?[0,1,2,3]:[2,3,0,1]), cols=(Math.random()<.5?[0,1,2,3]:[2,3,0,1]);
+    if(Math.random()<.5){ var t0=rows[0]; rows[0]=rows[1]; rows[1]=t0; } if(Math.random()<.5){ var t1=cols[2]; cols[2]=cols[3]; cols[3]=t1; }
+    var sol=rows.map(function(r){ return cols.map(function(c){ return dm[base[r][c]-1]; }); }), giv={}; shuffle([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]).slice(0,7).forEach(function(i){ giv[i]=1; });
+    var cur=[], sd=el('div','sudo'); box.appendChild(sd); box.appendChild(info);
+    function sok(){ function u(a){ return a.slice().sort().join()==='1,2,3,4'; } for(var i=0;i<4;i++){ if(!u(cur.slice(i*4,i*4+4))) return false; if(!u([cur[i],cur[4+i],cur[8+i],cur[12+i]])) return false; var br=Math.floor(i/2)*2, bc=(i%2)*2; if(!u([cur[br*4+bc],cur[br*4+bc+1],cur[(br+1)*4+bc],cur[(br+1)*4+bc+1]])) return false; } return true; }
+    for(var i=0;i<16;i++){ (function(i){ var r=Math.floor(i/4), c=i%4; cur[i]=giv[i]?sol[r][c]:0; var b=el('button',(giv[i]?'giv':'')+(c===1?' bR':'')+(r===1?' bB':''),giv[i]?String(cur[i]):''); b.setAttribute('aria-label','fila '+(r+1)+' columna '+(c+1));
+      if(!giv[i]) b.addEventListener('click',function(){ cur[i]=(cur[i]+1)%5; b.textContent=cur[i]?String(cur[i]):''; snd.step(.2); if(cur.indexOf(0)<0){ if(sok()){ snd.chime(); finish(); } else msg('Está completo pero hay números repetidos en alguna fila, columna o cuadrado.',true); } else msg('Seguí completando.'); });
+      sd.appendChild(b); })(i); }
+    msg('Tocá una casilla vacía: cada toque cambia el número (1, 2, 3, 4).');
+  }
+  else if(type==='laberinto'){
+    var N=6, pas={}, vis={}, stk=[[0,0]], cv2=el('canvas','mz'), pad=el('div','mzpad'), px=0, py=0, CS=40; vis['0,0']=1; cv2.width=N*CS+8; cv2.height=N*CS+8; box.appendChild(cv2); box.appendChild(pad); box.appendChild(info);
+    while(stk.length){ var cu=stk[stk.length-1], nx=[[1,0],[-1,0],[0,1],[0,-1]].map(function(d){ return [cu[0]+d[0],cu[1]+d[1]]; }).filter(function(q){ return q[0]>=0&&q[0]<N&&q[1]>=0&&q[1]<N&&!vis[q[0]+','+q[1]]; });
+      if(!nx.length){ stk.pop(); continue; } var nn=pick(nx); pas[cu[0]+','+cu[1]+'|'+nn[0]+','+nn[1]]=pas[nn[0]+','+nn[1]+'|'+cu[0]+','+cu[1]]=1; vis[nn[0]+','+nn[1]]=1; stk.push(nn); }
+    function open2(a,b,c,d){ return !!pas[a+','+b+'|'+c+','+d]; }
+    function mdraw(){ var x=cv2.getContext('2d'); x.fillStyle='#f4ecd4'; x.fillRect(0,0,cv2.width,cv2.height); x.strokeStyle='#2a2a6a'; x.lineWidth=4; x.lineCap='round'; x.beginPath();
+      for(var i=0;i<N;i++) for(var j=0;j<N;j++){ var X=4+i*CS, Y=4+j*CS; if(j===0) { x.moveTo(X,Y); x.lineTo(X+CS,Y); } if(i===0){ x.moveTo(X,Y); x.lineTo(X,Y+CS); }
+        if(!(i===N-1&&j===N-1)&&(i===N-1||!open2(i,j,i+1,j))){ x.moveTo(X+CS,Y); x.lineTo(X+CS,Y+CS); } if(j===N-1||!open2(i,j,i,j+1)){ x.moveTo(X,Y+CS); x.lineTo(X+CS,Y+CS); } }
+      x.stroke(); x.fillStyle='#2ab04a'; x.fillRect(4+(N-1)*CS+8,4+(N-1)*CS+8,CS-16,CS-16); x.fillStyle='#c8141e'; x.beginPath(); x.arc(4+px*CS+CS/2,4+py*CS+CS/2,CS/3.2,0,7); x.fill(); }
+    function mgo(dx,dy){ var nx2=px+dx, ny2=py+dy; if(nx2<0||ny2<0||nx2>=N||ny2>=N||!open2(px,py,nx2,ny2)){ snd.thud(.15); msg('Hay una pared.',true); return; } px=nx2; py=ny2; snd.step(.2); mdraw(); msg('Seguí…'); if(px===N-1&&py===N-1){ snd.chime(); finish(); } }
+    [['',0,0],['▲',0,-1],['',0,0],['◀',-1,0],['▼',0,1],['▶',1,0]].forEach(function(a){ var b=el('button',null,a[0]); if(!a[0]){ b.style.visibility='hidden'; } else { b.setAttribute('aria-label',{'▲':'arriba','▼':'abajo','◀':'izquierda','▶':'derecha'}[a[0]]); b.addEventListener('click',function(){ mgo(a[1],a[2]); }); } pad.appendChild(b); });
+    mdraw(); msg('Usá las flechas para mover el punto rojo hasta el cuadrado verde.');
   }
   else if(type==='calibrar'){
     var view=el('div','cview','?'), bar=el('div','cbar'), zone=el('div','czone'), needle=el('div','cneedle'), go=el('button','tbtn','¡Ahora!'), hits=0, pos=0, dir=1, zl=0, zw=24, spd=55, lastT=performance.now();
