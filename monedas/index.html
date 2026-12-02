@@ -646,12 +646,13 @@ function crearVendedor(){
   const lids = [];
   for(const s of [-1,1]){
     const ex = s*.165, ey = .1, ez = .405;
-    add(head, esfera(.078, 0xfafafa, ex, ey, ez));
-    const iris = add(head, esfera(.044, 0x3a7f9c, ex, ey, ez+.045)); iris.scale.z = .5;
-    add(head, esfera(.022, 0x050505, ex, ey, ez+.066)).scale.z = .5;
-    add(head, esfera(.01, 0xffffff, ex+.015, ey+.015, ez+.074));
-    const lid = new THREE.Mesh(new THREE.SphereGeometry(.084, 16, 10, 0, Math.PI*2, 0, Math.PI/2), mPiel); lid.castShadow = true;
-    lid.position.set(ex, ey+.012, ez); lid.rotation.x = -1.05; lid.scale.set(1, 1, 1.02); head.add(lid); lids.push(lid);
+    add(head, esfera(.084, 0xf6f4f0, ex, ey, ez));
+    const iris = add(head, esfera(.056, 0x2f7aa0, ex, ey, ez+.073)); iris.scale.z = .32;
+    const aro = add(head, esfera(.058, 0x16384a, ex, ey, ez+.0715)); aro.scale.set(1.06, 1.06, .3);
+    add(head, esfera(.03, 0x050505, ex, ey, ez+.085)).scale.z = .3;
+    add(head, esfera(.012, 0xffffff, ex+.02, ey+.02, ez+.095));
+    const lid = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 10, 0, Math.PI*2, 0, Math.PI/2), mPiel); lid.castShadow = true;
+    lid.position.set(ex, ey+.014, ez); lid.rotation.x = -1.3; lid.scale.set(1, 1, 1.02); head.add(lid); lids.push(lid);
     // cejas pobladas
     for(let i=0;i<4;i++){
       const c = new THREE.Mesh(new THREE.CapsuleGeometry(.024, .12, 4, 8), mPelo); c.castShadow = true;
@@ -932,7 +933,7 @@ function animarTienda(dt){
   const mir = foco ? 0 : (itemSel ? Math.max(-.5, Math.min(.5, itemSel.g.position.x*.12)) : Math.sin(tT*.5)*.12);
   u.head.rotation.y += (mir - u.head.rotation.y)*Math.min(1, dt*4);
   u.head.rotation.x = Math.sin(tT*.9)*.02 + (!foco && itemSel && itemSel.g.position.y < 0 ? .12 : 0);
-  const cerrado = (tT % 3.6) > 3.47; for(const l of u.lids) l.rotation.x = cerrado ? 1.4 : -1.05;
+  const cerrado = (tT % 3.6) > 3.47; for(const l of u.lids) l.rotation.x = cerrado ? 1.4 : -1.3;
   u.orbe.material.emissiveIntensity = 1.5 + Math.sin(tT*3)*.3;
   u.brazoD.rotation.z = .55 + Math.sin(tT*1.3)*.03;
   for(const it of T.items){
