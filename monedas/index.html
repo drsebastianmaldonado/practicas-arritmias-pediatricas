@@ -52,13 +52,18 @@ canvas{cursor:crosshair;position:fixed;inset:0;width:100%;height:100%;display:bl
 .chip.on{border-color:var(--gold);background:#ffd23f40}
 .chip.no{opacity:.5}
 body.en-tienda #hud, body.en-tienda #sel, body.en-tienda #pie{display:none}
+html.en-tienda, html.en-tienda body{background:repeating-linear-gradient(90deg,#2a1160 0 38px,#321a70 38px 76px)}
+#tcartel{display:none;font-weight:900;font-size:20px;letter-spacing:.04em;padding:6px 18px;border:3px solid #ff3cac;border-radius:10px;background:#1a0a38;color:#ffb300;text-shadow:0 0 10px #ff3cac88}
+@media (min-width:700px){#tcartel{display:block}}
+#thint{position:absolute;right:12px;background:#000a;color:#fff;border-radius:12px;padding:5px 10px;font-size:12px;pointer-events:none;opacity:0;transition:opacity .3s}
+#thint.on{opacity:1}
 #t3d{position:fixed;inset:0;z-index:7;pointer-events:none}
 #tbar{position:absolute;top:calc(8px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;align-items:center;justify-content:space-between;pointer-events:auto}
 #tbar .it{background:var(--glass);border:1px solid #ffffff30;border-radius:14px;padding:7px 12px;font-size:20px;color:var(--gold);font-weight:800;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #tbar button{background:#ffffff22;border:1px solid #ffffff40;border-radius:14px;color:#fff;font:inherit;font-weight:700;padding:9px 14px;cursor:pointer}
 #tbub{position:absolute;top:calc(62px + env(safe-area-inset-top));left:10px;right:10px;max-width:420px;margin:0 auto;background:#fff;color:#2a1250;border-radius:14px;padding:8px 12px;font-size:14px;line-height:1.35;pointer-events:none}
 @media (min-width:700px){#tbub{left:20px;right:auto;margin:0;width:320px;top:72px}}
-#tpanel{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;display:flex;gap:10px;align-items:center;background:linear-gradient(#35176eee,#1d0b40f2);border:1px solid #ffffff30;border-radius:18px;padding:12px 14px;pointer-events:auto}
+#tpanel{min-height:84px;position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;display:flex;gap:10px;align-items:center;background:linear-gradient(#35176eee,#1d0b40f2);border:1px solid #ffffff30;border-radius:18px;padding:12px 14px;pointer-events:auto}
 #tpanel .pt{flex:1;min-width:0;font-size:13px;line-height:1.3}
 #tpanel .pt b{display:block;font-size:16px;color:var(--gold);margin-bottom:2px}
 .tbtn{border:0;border-radius:12px;padding:12px 14px;font:inherit;font-weight:800;min-width:118px;cursor:pointer;background:linear-gradient(#ffe066,#ffb300);color:#3a2100}
@@ -84,8 +89,9 @@ body.en-tienda #hud, body.en-tienda #sel, body.en-tienda #pie{display:none}
 <div id="pie">Tocá para tirar una moneda<small id="gratis"></small></div>
 <div id="banner"></div>
 <div id="t3d" hidden>
-  <div id="tbar"><div class="it">🪙 <span id="tbal">0</span></div><button id="bSalirT">✕ Salir de la tienda</button></div>
+  <div id="tbar"><div class="it">🪙 <span id="tbal">0</span></div><div id="tcartel">TIENDA DE DON DOBLÓN</div><button id="bSalirT">✕ Salir de la tienda</button></div>
   <div id="tbub"></div>
+  <div id="thint">⇅ Deslizá para ver más</div>
   <div id="tpanel"></div>
 </div>
 <div id="inicio">
@@ -507,7 +513,7 @@ function bucle(now){
   const dt = Math.min(0.05, (now-tPrev)/1000 || 0.016); tPrev = now;
   if(jugando && !tiendaAbierta) paso(dt);
   else if(!jugando){ tiempoPush += dt; pusher.position.set(0, PUSH_Y/2, frentePush()-1.5); pushTop.position.set(0, PUSH_Y+0.02, frentePush()-0.1); }
-  if(tiendaAbierta){ animarTienda(dt); renderer.render(escT, camT); }
+  if(tiendaAbierta){ animarTienda(dt); renderTienda(); }
   else renderer.render(scene, camera);
   requestAnimationFrame(bucle);
 }
@@ -532,18 +538,80 @@ function hacerPrevias(){
 const escT = new THREE.Scene();
 const camT = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
 const TT = new THREE.Vector3(0, 0.7, 0);
-const camLook = new THREE.Vector3(); let foco = false;
+const escV = new THREE.Scene();
+const camV = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+const camLookV = new THREE.Vector3(), camLook = new THREE.Vector3();
+let foco = false, scrollY = 0, scrollObj = null, maxScroll = 0, colsT = 2, tdown = null;
+let vistaV = {x:0,y:0,w:1,h:1}, vistaS = {x:0,y:0,w:1,h:1};
+const CS = 2.25, RS = 3.1;
 let camTBase = new THREE.Vector3(), tienda3d = null, itemSel = null, tT = 0, lookX = 0, fraseT = '';
 const NC = {plata:'Plata', oro:'Oro', esmeralda:'Esmeralda', gigante:'Gigante', rubi:'Rubí', amatista:'Amatista', zafiro:'Zafiro', diamante:'Diamante', alcancia:'Alcancía', turbo:'Turbo', lluvia:'Lluvia'};
 
-function ajustarT(){
-  camT.aspect = innerWidth/innerHeight;
-  const tanV = Math.tan(camT.fov*Math.PI/360);
-  const dW = 5.9/(tanV*camT.aspect);
-  const dH = (camT.aspect > 1 ? 10.3 : 9.3)/tanV;
-  const d = Math.max(dW, dH, 14);
-  camTBase.set(0, TT.y + 1.2, TT.z + d);
-  camT.position.copy(camTBase); camT.lookAt(TT); camT.updateProjectionMatrix();
+function medirVistas(){
+  const w = innerWidth, h = innerHeight;
+  const bar = $('tbar').getBoundingClientRect(), bub = $('tbub').getBoundingClientRect(), pan = $('tpanel').getBoundingClientRect();
+  const top = Math.max(bar.bottom, bub.bottom) + 6, bottom = Math.max(top + 120, pan.top - 8);
+  const ancho = w > 700 ? w*.38 : w*.42;
+  vistaV = {x:0, y:top, w:ancho, h:bottom-top};
+  vistaS = {x:ancho, y:top, w:w-ancho, h:bottom-top};
+}
+function disponerTienda(){
+  const T = tienda3d; if(!T) return;
+  medirVistas();
+  colsT = (vistaS.w > 560 || vistaS.w/vistaS.h > 1.15) ? 4 : 2;
+  for(const m of T.estructura){ escT.remove(m); m.geometry.dispose(); }
+  T.estructura = [];
+  const n = T.items.length, rows = Math.ceil(n/colsT), ancho = colsT*CS + .5;
+  T.items.forEach((it,i)=>{
+    const r = Math.floor(i/colsT), c = i%colsT, cnt = r < rows-1 ? colsT : n - colsT*(rows-1);
+    it.g.position.set((c-(cnt-1)/2)*CS, -r*RS, 0);
+  });
+  const add = (geo, mat, x, y, z, sombra)=>{ const m = new THREE.Mesh(geo, mat); m.position.set(x,y,z); if(sombra){ m.castShadow = true; m.receiveShadow = true; } escT.add(m); T.estructura.push(m); };
+  for(let r=0;r<rows;r++){
+    const y = -r*RS - 1.05;
+    add(new THREE.BoxGeometry(ancho, .3, 1.9), T.madera, 0, y-.15, -.1, true);
+    add(new THREE.BoxGeometry(ancho, .12, .08), T.dorado, 0, y-.02, .86, false);
+  }
+  const alto = 1.95;
+  add(new THREE.BoxGeometry(ancho, .3, 1.9), T.madera, 0, alto, -.1, true);
+  const fondo = -(rows-1)*RS - 1.35, hp = alto + .15 - fondo;
+  for(const x of [-ancho/2+.15, ancho/2-.15]) add(new THREE.BoxGeometry(.3, hp, 1.9), T.madera, x, (alto+.15+fondo)/2, -.1, true);
+  T.top = alto + .5; T.bottom = fondo - 1.0;
+}
+function ajustarT(){ disponerTienda(); }
+function encuadrarTienda(dt, ya){
+  const T = tienda3d, tanV = Math.tan(camT.fov*Math.PI/360);
+  camT.aspect = vistaS.w/vistaS.h;
+  const halfW = (colsT*CS + .6)/2, d = halfW/(tanV*camT.aspect), vh = d*tanV, H = T.top - T.bottom;
+  maxScroll = Math.max(0, H - 2*vh);
+  if(scrollObj !== null){ scrollY += (scrollObj - scrollY)*Math.min(1, dt*6); if(Math.abs(scrollObj - scrollY) < .02) scrollObj = null; }
+  scrollY = Math.max(0, Math.min(maxScroll, scrollY));
+  const cy = H <= 2*vh ? (T.top + T.bottom)/2 : T.top - vh - scrollY;
+  const oPos = new THREE.Vector3(Math.sin(tT*.35)*.12, cy, d), oLook = new THREE.Vector3(0, cy, 0);
+  const k = ya ? 1 : 1 - Math.exp(-dt*8);
+  camT.position.lerp(oPos, k); camLook.lerp(oLook, k); camT.lookAt(camLook); camT.updateProjectionMatrix();
+  T.ppu = vistaS.h/(2*vh);
+  const hint = $('thint'); const mostrar = maxScroll > .3 && scrollY < maxScroll - .3;
+  hint.classList.toggle('on', mostrar); hint.style.bottom = (innerHeight - (vistaS.y + vistaS.h) + 8)+'px';
+}
+function encuadrarVend(dt, ya){
+  const tanV = Math.tan(camV.fov*Math.PI/360);
+  camV.aspect = vistaV.w/vistaV.h;
+  let d, cx, ty;
+  if(foco){ d = Math.max(.95/(tanV*camV.aspect), 1.45/tanV); cx = .05; ty = 3.55; }
+  else { d = Math.max(1.35/(tanV*camV.aspect), 3.0/tanV); cx = -.02; ty = 2.55; }
+  const oPos = new THREE.Vector3(cx, ty + .5, d), oLook = new THREE.Vector3(cx, ty, 0);
+  const k = ya ? 1 : 1 - Math.exp(-dt*4);
+  camV.position.lerp(oPos, k); camLookV.lerp(oLook, k); camV.lookAt(camLookV); camV.updateProjectionMatrix();
+}
+function renderTienda(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h); renderer.clear();
+  renderer.setScissorTest(true);
+  for(const [v, esc, cam] of [[vistaV, escV, camV], [vistaS, escT, camT]]){
+    renderer.setViewport(v.x, h - v.y - v.h, v.w, v.h); renderer.setScissor(v.x, h - v.y - v.h, v.w, v.h);
+    renderer.render(esc, cam);
+  }
 }
 
 function matS(c, o){ return new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:.5, metalness:.1}, o||{})); }
@@ -787,75 +855,56 @@ function crearNube(){
 
 function construirTienda(){
   if(tienda3d) return;
-  const T = tienda3d = {items:[], hits:[], aro:null, vend:null, vendHit:null, jump:0};
-  // pared
-  const paredTex = tex((g,w,h)=>{ g.fillStyle='#2a1160'; g.fillRect(0,0,w,h); g.fillStyle='#331a72'; for(let i=0;i<8;i+=2) g.fillRect(i*w/8,0,w/8,h); g.fillStyle='#ffffff10'; for(let i=0;i<30;i++) g.fillRect(Math.random()*w, Math.random()*h, 3, 3); }, 256, 256);
-  paredTex.wrapS = paredTex.wrapT = THREE.RepeatWrapping; paredTex.repeat.set(4, 3);
-  const pared = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.MeshStandardMaterial({map:paredTex, roughness:.9}));
-  pared.position.set(0, 0, -2.4); pared.receiveShadow = true; escT.add(pared);
+  const T = tienda3d = {items:[], hits:[], aro:null, vend:null, vendHit:null, jump:0, estructura:[], top:2, bottom:-8, ppu:30,
+    madera:matS(0x8a5a33, {roughness:.7}), dorado:matS(0xffd23f, {metalness:.6, roughness:.3})};
+  // ---- escena de las repisas ----
   escT.add(new THREE.HemisphereLight(0xffffff, 0x6a3fb0, 1.0));
   const d1 = new THREE.DirectionalLight(0xfff0d0, 1.5); d1.position.set(-3, 9, 9); d1.castShadow = true; d1.shadow.mapSize.set(2048, 2048);
-  Object.assign(d1.shadow.camera, {left:-9, right:9, top:13, bottom:-10, near:1, far:40}); d1.shadow.bias = -0.0006; d1.shadow.normalBias = .02; escT.add(d1);
-  const pl = new THREE.PointLight(0xffd27a, 45, 22); pl.position.set(0, 5, 6); escT.add(pl);
-  const pl2 = new THREE.PointLight(0xff4fd8, 30, 20); pl2.position.set(-6, -2, 6); escT.add(pl2);
+  Object.assign(d1.shadow.camera, {left:-12, right:12, top:12, bottom:-24, near:1, far:50}); d1.shadow.bias = -0.0006; d1.shadow.normalBias = .02; escT.add(d1);
+  const pl = new THREE.PointLight(0xffd27a, 40, 24); pl.position.set(0, 2, 7); escT.add(pl);
+  const pl2 = new THREE.PointLight(0xff4fd8, 25, 22); pl2.position.set(-6, -4, 6); escT.add(pl2);
+  const fondoT = new THREE.Mesh(new THREE.PlaneGeometry(40, 60), new THREE.MeshStandardMaterial({color:0x1d0b40, roughness:1, transparent:true, opacity:.55}));
+  fondoT.position.set(0, -8, -1.4); fondoT.receiveShadow = true; escT.add(fondoT);
 
-  // cartel
-  const cartelT = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 1.2), new THREE.MeshBasicMaterial({map:tex((g,w,h)=>{
-    g.fillStyle = '#1a0a38'; g.fillRect(0,0,w,h);
-    const gr = g.createLinearGradient(0,0,w,0); gr.addColorStop(0,'#ff3cac'); gr.addColorStop(1,'#ffb300');
-    g.strokeStyle = gr; g.lineWidth = 8; g.strokeRect(8,8,w-16,h-16);
-    g.fillStyle = gr; g.font = 'bold 76px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText('TIENDA DE DON DOBLÓN', w/2, h/2+4);
-  }, 1024, 142)}));
-  cartelT.position.set(0, 9.3, -1.9); escT.add(cartelT);
-  for(let i=0;i<14;i++){ const b = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), new THREE.MeshBasicMaterial({color:i%2?0xffe066:0xff5ccf})); b.position.set(-5.2+i*.8, 10.2, -1.8); escT.add(b); }
-
-  // repisas
-  const madera = matS(0x8a5a33, {roughness:.7});
-  const planks = [3.5, 0.5, -2.6, -5.7];
-  planks.forEach((y,i)=>{
-    const p = new THREE.Mesh(new THREE.BoxGeometry(10.6, .3, 1.9), madera); p.position.set(0, y-.15, -.1); p.receiveShadow = true; p.castShadow = true; escT.add(p);
-    const fr = new THREE.Mesh(new THREE.BoxGeometry(10.6, .12, .08), matS(0xffd23f, {metalness:.6, roughness:.3})); fr.position.set(0, y-.02, .86); escT.add(fr);
-  });
-  for(const x of [-5.15, 5.15]){ const l = new THREE.Mesh(new THREE.BoxGeometry(.3, 9.6, 1.9), madera); l.position.set(x, -1.1, -.1); escT.add(l); }
-
-  // vendedor
-  const v = crearVendedor(); v.scale.setScalar(1.0); v.position.set(0, 3.5, -.6); escT.add(v); T.vend = v;
+  // ---- escena del vendedor ----
+  escV.add(new THREE.HemisphereLight(0xffffff, 0x6a3fb0, 1.0));
+  const dv = new THREE.DirectionalLight(0xfff0d0, 1.7); dv.position.set(-3, 7, 8); dv.castShadow = true; dv.shadow.mapSize.set(2048, 2048);
+  Object.assign(dv.shadow.camera, {left:-5, right:5, top:7, bottom:-3, near:1, far:30}); dv.shadow.bias = -0.0006; dv.shadow.normalBias = .02; escV.add(dv);
+  const pv = new THREE.PointLight(0xffd27a, 28, 22); pv.position.set(2.5, 4, 6); escV.add(pv);
+  const pv2 = new THREE.PointLight(0xff4fd8, 20, 20); pv2.position.set(-4, 1, 5); escV.add(pv2);
+  const tarima = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.95, .3, 40), T.madera); tarima.position.y = -.15; tarima.receiveShadow = true; tarima.castShadow = true; escV.add(tarima);
+  const canto = new THREE.Mesh(new THREE.TorusGeometry(1.82, .04, 8, 48), T.dorado); canto.rotation.x = Math.PI/2; canto.position.y = -.01; escV.add(canto);
+  const v = crearVendedor(); v.position.set(0, 0, 0); escV.add(v); T.vend = v;
   const vh = new THREE.Mesh(new THREE.SphereGeometry(2, 8, 8), new THREE.MeshBasicMaterial({transparent:true, opacity:0, depthWrite:false}));
-  vh.position.set(0, 2.2, 0); v.add(vh); T.vendHit = vh;
+  vh.position.set(0, 2.4, 0); v.add(vh); T.vendHit = vh;
 
   // aro de selección
-  const aro = new THREE.Mesh(new THREE.TorusGeometry(1.15, .07, 10, 40), new THREE.MeshBasicMaterial({color:0x55f0ff}));
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(.95, .06, 10, 40), new THREE.MeshBasicMaterial({color:0x55f0ff}));
   aro.visible = false; escT.add(aro); T.aro = aro;
 
   // objetos
-  const filas = [['plata','oro','esmeralda','gigante'], ['rubi','amatista','zafiro','diamante'], ['alcancia','turbo','lluvia']];
-  filas.forEach((fila, r)=>{
-    const xs = fila.length===4 ? [-3.75,-1.25,1.25,3.75] : [-2.5, 0, 2.5], y = planks[r+1] + 1.05;
-    fila.forEach((k, i)=>{
-      const g = new THREE.Group(); g.position.set(xs[i], y, 0);
-      const giro = new THREE.Group(); g.add(giro);
-      let tipo = 'moneda';
-      if(VEND[k]){
-        const m = new THREE.Mesh(geos[k], mats[k]); m.castShadow = true;
-        m.scale.setScalar((k==='gigante' ? 1.05 : 1.7)); m.rotation.x = Math.PI/2; giro.add(m);
-      }else if(k==='alcancia'){ giro.add(crearAlcancia()); tipo = 'mej'; }
-      else if(k==='turbo'){ giro.add(crearRayo()); tipo = 'mej'; }
-      else { giro.add(crearNube()); tipo = 'lluvia'; }
-      const ped = new THREE.Mesh(new THREE.CylinderGeometry(.8, .95, .2, 24), matS(0x24104f, {metalness:.3})); ped.position.y = -1.05; g.add(ped);
-      const hit = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 8), new THREE.MeshBasicMaterial({transparent:true, opacity:0, depthWrite:false}));
-      g.add(hit);
-      // etiqueta
-      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96;
-      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tx, transparent:true, depthTest:false}));
-      sp.scale.set(2.2, .825, 1); sp.position.set(0, -1.72, .6); sp.renderOrder = 10; g.add(sp);
-      const it = {k, tipo, g, giro, hit, cv, tx, y, s:1};
-      hit.userData.item = it; T.hits.push(hit); T.items.push(it);
-      escT.add(g);
-    });
-  });
-  ajustarT();
+  for(const k of ['plata','oro','esmeralda','gigante','rubi','amatista','zafiro','diamante','alcancia','turbo','lluvia']){
+    const g = new THREE.Group();
+    const giro = new THREE.Group(); g.add(giro);
+    let tipo = 'moneda';
+    if(VEND[k]){
+      const m = new THREE.Mesh(geos[k], mats[k]); m.castShadow = true;
+      m.scale.setScalar((k==='gigante' ? 1.05 : 1.7)); m.rotation.x = Math.PI/2; giro.add(m);
+    }else if(k==='alcancia'){ giro.add(crearAlcancia()); tipo = 'mej'; }
+    else if(k==='turbo'){ giro.add(crearRayo()); tipo = 'mej'; }
+    else { giro.add(crearNube()); tipo = 'lluvia'; }
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(.8, .95, .2, 24), matS(0x24104f, {metalness:.3})); ped.position.y = -1.05; g.add(ped);
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 8), new THREE.MeshBasicMaterial({transparent:true, opacity:0, depthWrite:false}));
+    g.add(hit);
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96;
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tx, transparent:true, depthTest:false}));
+    sp.scale.set(2.1, .79, 1); sp.position.set(0, -1.72, .6); sp.renderOrder = 10; g.add(sp);
+    const it = {k, tipo, g, giro, hit, cv, tx, s:1};
+    hit.userData.item = it; T.hits.push(hit); T.items.push(it);
+    escT.add(g);
+  }
+  disponerTienda();
 }
 
 function estadoItem(it){
@@ -894,10 +943,12 @@ function refrescarTienda(){
     p.innerHTML = '<div class="pt"><b>'+e.n+'</b><span>'+e.d+'</span></div><button id="tbtn" class="tbtn'+(e.own?' own':'')+'"'+(e.dis?' disabled':'')+'>'+e.btn+'</button>';
   }
   $('tbub').innerHTML = '<b>Don Doblón</b> '+fraseT;
+  if(tiendaAbierta) medirVistas();
 }
 function decir(f){ fraseT = f; $('tbub').innerHTML = '<b>Don Doblón</b> '+f; }
 function seleccionar(it){
   itemSel = it; tienda3d.aro.visible = true; sTiro();
+  { const tanV = Math.tan(camT.fov*Math.PI/360), vh = (((colsT*CS + .6)/2)/(tanV*camT.aspect))*tanV; scrollObj = Math.max(0, Math.min(maxScroll, (tienda3d.top - vh) - it.g.position.y)); }
   decir(it.tipo==='moneda' ? (unl[it.k] ? '¡Esa es tuya! Elegila para tirarla.' : pick(['¡Mirá cómo brilla!','Buena elección, campeón.','Esa se vende rápido…'])) : pick(['Eso mejora tu máquina.','Una inversión inteligente.']));
   refrescarTienda();
 }
@@ -915,24 +966,31 @@ function accionTienda(){
   }
   hud(); refrescarTienda();
 }
+function dentro(v, x, y){ return x >= v.x && x <= v.x+v.w && y >= v.y && y <= v.y+v.h; }
 function pickearTienda(e){
   if(foco){ foco = false; refrescarTienda(); return; }
-  ndc.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1);
-  raycaster.setFromCamera(ndc, camT);
-  const hit = raycaster.intersectObjects(tienda3d.hits, false)[0];
-  if(hit){ seleccionar(hit.object.userData.item); return; }
-  if(raycaster.intersectObject(tienda3d.vendHit, false)[0]){ foco = true; decir(pick(FRASES)); tienda3d.jump = 1; sTiro(); refrescarTienda(); }
+  const cx = e.clientX, cy = e.clientY;
+  if(dentro(vistaV, cx, cy)){
+    ndc.set(((cx - vistaV.x)/vistaV.w)*2-1, -((cy - vistaV.y)/vistaV.h)*2+1);
+    raycaster.setFromCamera(ndc, camV);
+    if(raycaster.intersectObject(tienda3d.vendHit, false)[0]){ foco = true; decir(pick(FRASES)); tienda3d.jump = 1; sTiro(); refrescarTienda(); }
+  }else if(dentro(vistaS, cx, cy)){
+    ndc.set(((cx - vistaS.x)/vistaS.w)*2-1, -((cy - vistaS.y)/vistaS.h)*2+1);
+    raycaster.setFromCamera(ndc, camT);
+    const hit = raycaster.intersectObjects(tienda3d.hits, false)[0];
+    if(hit) seleccionar(hit.object.userData.item);
+  }
 }
 function animarTienda(dt){
   tT += dt; const T = tienda3d;
-  T.vend.position.y = 3.5 + Math.sin(tT*2)*.06 + Math.abs(Math.sin(tT*14))*T.jump*.5;
-  T.jump *= 0.93; T.vend.rotation.y = Math.sin(tT*.8)*.12;
+  T.vend.position.y = Math.sin(tT*2)*.04 + Math.abs(Math.sin(tT*14))*T.jump*.5;
+  T.jump *= 0.93; T.vend.rotation.y = Math.sin(tT*.8)*.1 + .12;
   const u = T.vend.userData;
   u.piv.rotation.y += dt*2.2; u.piv.position.y = u.pivY + Math.sin(tT*3)*.07;
   T.vend.scale.y = 1 + Math.sin(tT*1.6)*.008;
-  const mir = foco ? 0 : (itemSel ? Math.max(-.5, Math.min(.5, itemSel.g.position.x*.12)) : Math.sin(tT*.5)*.12);
+  const mir = foco ? 0 : (itemSel ? .45 : Math.sin(tT*.5)*.12);
   u.head.rotation.y += (mir - u.head.rotation.y)*Math.min(1, dt*4);
-  u.head.rotation.x = Math.sin(tT*.9)*.02 + (!foco && itemSel && itemSel.g.position.y < 0 ? .12 : 0);
+  u.head.rotation.x = Math.sin(tT*.9)*.02;
   const cerrado = (tT % 3.6) > 3.47; for(const l of u.lids) l.rotation.x = cerrado ? 1.4 : -1.3;
   u.orbe.material.emissiveIntensity = 1.5 + Math.sin(tT*3)*.3;
   u.brazoD.rotation.z = .55 + Math.sin(tT*1.3)*.03;
@@ -944,25 +1002,21 @@ function animarTienda(dt){
     if(it.k==='lluvia'){ for(const d of it.giro.children[0].userData.gotas){ const f = ((tT*.7 + d.o)%1); d.m.position.y = -.2 - f*1.0; d.m.material.opacity = 1; d.m.visible = f < .9; } }
     if(it.k==='alcancia'){ const m = it.giro.children[0].userData.moneda; m.rotation.y += dt*4; }
   }
-  if(itemSel){ T.aro.position.set(itemSel.g.position.x, itemSel.g.position.y, -.5); T.aro.rotation.z += dt; }
-  const tx = itemSel ? itemSel.g.position.x*0.12 : 0; lookX += (tx - lookX)*Math.min(1, dt*3);
-  let oPos, oLook;
-  if(foco){
-    const tanV = Math.tan(camT.fov*Math.PI/360), d = Math.max(2.4/(tanV*camT.aspect), 4.6/tanV);
-    oPos = new THREE.Vector3(0, 6.3, -.6 + d); oLook = new THREE.Vector3(0, 6.0, -.6);
-  }else{
-    oPos = new THREE.Vector3(camTBase.x + lookX + Math.sin(tT*.35)*.2, camTBase.y + Math.sin(tT*.27)*.1, camTBase.z);
-    oLook = new THREE.Vector3(TT.x + lookX*.5, TT.y, TT.z);
-  }
-  const k = 1 - Math.exp(-dt*4); camT.position.lerp(oPos, k); camLook.lerp(oLook, k); camT.lookAt(camLook);
+  if(itemSel){ T.aro.position.set(itemSel.g.position.x, itemSel.g.position.y + .2, -.5); T.aro.rotation.z += dt; }
+  encuadrarTienda(dt, false); encuadrarVend(dt, false);
 }
 function abrirTienda(){
   if(!jugando || tiendaAbierta) return;
-  clearInterval(rep); construirTienda(); tiendaAbierta = true; itemSel = null; tienda3d.aro.visible = false; foco = false; camT.position.copy(camTBase); camLook.copy(TT);
-  document.body.classList.add('en-tienda'); $('t3d').hidden = false;
-  fraseT = pick(FRASES); refrescarTienda(); sCombo();
+  clearInterval(rep); construirTienda(); tiendaAbierta = true; itemSel = null; tienda3d.aro.visible = false; foco = false; scrollY = 0; scrollObj = null; tdown = null;
+  document.body.classList.add('en-tienda'); document.documentElement.classList.add('en-tienda'); $('t3d').hidden = false;
+  fraseT = pick(FRASES); refrescarTienda(); disponerTienda(); sCombo();
+  camT.position.set(0, 0, 20); camLook.set(0, 0, 0); camV.position.set(0, 3, 14); camLookV.set(0, 2.5, 0);
+  encuadrarTienda(0, true); encuadrarVend(0, true);
 }
-function cerrarTienda(){ tiendaAbierta = false; $('t3d').hidden = true; document.body.classList.remove('en-tienda'); hud(); }
+function cerrarTienda(){
+  tiendaAbierta = false; $('t3d').hidden = true; document.body.classList.remove('en-tienda'); document.documentElement.classList.remove('en-tienda');
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); hud();
+}
 $('bTienda').onclick = abrirTienda;
 $('bSalirT').onclick = cerrarTienda;
 $('tpanel').addEventListener('click', e=>{ const b = e.target.closest('#tbtn'); if(b && !b.disabled) accionTienda(); });
@@ -981,12 +1035,21 @@ function apuntar(e){
 let rep = 0;
 canvas.addEventListener('pointerdown', e=>{
   e.preventDefault();
-  if(tiendaAbierta){ pickearTienda(e); return; }
+  if(tiendaAbierta){ tdown = {x:e.clientX, y:e.clientY, sy:scrollY, mv:false}; try{ canvas.setPointerCapture(e.pointerId); }catch(_){} return; }
   apuntar(e); tiroJugador();
   clearInterval(rep); rep = setInterval(tiroJugador, 300);
   try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
 });
-canvas.addEventListener('pointermove', e=>{ apuntar(e); });
+canvas.addEventListener('pointermove', e=>{
+  if(tiendaAbierta){
+    if(tdown){ const dy = e.clientY - tdown.y; if(Math.abs(dy) > 8 || Math.abs(e.clientX - tdown.x) > 8) tdown.mv = true;
+      if(tdown.mv && tdown.x > vistaS.x){ scrollObj = null; scrollY = Math.max(0, Math.min(maxScroll, tdown.sy - dy/(tienda3d.ppu||30))); } }
+    return;
+  }
+  apuntar(e);
+});
+canvas.addEventListener('pointerup', e=>{ if(tiendaAbierta && tdown){ const t = tdown; tdown = null; if(!t.mv) pickearTienda(e); } });
+canvas.addEventListener('wheel', e=>{ if(!tiendaAbierta) return; e.preventDefault(); scrollObj = null; scrollY = Math.max(0, Math.min(maxScroll, scrollY + e.deltaY/(tienda3d.ppu||30))); }, {passive:false});
 for(const ev of ['pointerup','pointercancel','pointerleave']) canvas.addEventListener(ev, ()=>clearInterval(rep));
 document.addEventListener('visibilitychange', ()=>clearInterval(rep));
 
@@ -1008,7 +1071,7 @@ $('bJugar').onclick = ()=>{ $('inicio').hidden = true; jugando = true; sCombo();
 /* ======== Arranque ======== */
 cargarJuego(); ajustar(); pintarSon(); sembrar(); hacerPrevias(); actualizarFantasma(); hud();
 requestAnimationFrame(bucle);
-window.__monedas = { get tienda(){return tienda3d}, camT, set foco(v){foco=v; if(tienda3d) refrescarTienda();}, get coins(){return coins}, set balance(v){balance=v;hud()}, get sel(){return sel}, get balance(){return balance}, get ganadas(){return ganadas}, tirar, camera, set jugar(v){jugando=v} };
+window.__monedas = { get tienda(){return tienda3d}, camT, get vistaS(){return vistaS}, get vistaV(){return vistaV}, get colsT(){return colsT}, get scrollY(){return scrollY}, get maxScroll(){return maxScroll}, set foco(v){foco=v; if(tienda3d) refrescarTienda();}, get coins(){return coins}, set balance(v){balance=v;hud()}, get sel(){return sel}, get balance(){return balance}, get ganadas(){return ganadas}, tirar, camera, set jugar(v){jugando=v} };
 </script>
 </body>
 </html>
