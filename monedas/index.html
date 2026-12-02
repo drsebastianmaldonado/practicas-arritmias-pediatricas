@@ -51,23 +51,19 @@ canvas{cursor:crosshair;position:fixed;inset:0;width:100%;height:100%;display:bl
 .chip img{width:34px;height:34px}
 .chip.on{border-color:var(--gold);background:#ffd23f40}
 .chip.no{opacity:.5}
-#tienda{position:fixed;inset:0;z-index:12;background:#12062acc;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
-#tienda .box{background:linear-gradient(#35176e,#1d0b40);width:100%;max-width:520px;max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;
-  padding:16px 14px calc(18px + env(safe-area-inset-bottom));border:1px solid #ffffff30}
-@media (min-width:600px){#tienda{align-items:center}#tienda .box{border-radius:22px}}
-.vend{display:flex;align-items:center;gap:12px;margin-bottom:8px}
-.vend .av{font-size:58px;line-height:1;animation:flota 2.4s ease-in-out infinite}
-.vend .bub{flex:1;background:#fff;color:#2a1250;border-radius:14px;padding:9px 12px;font-size:14px;position:relative;line-height:1.35}
-.vend .bub:before{content:'';position:absolute;left:-8px;top:20px;border:8px solid transparent;border-right-color:#fff;border-left:0}
-.tit2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.8;margin:14px 0 6px}
-.tit2 b{color:var(--gold);font-size:15px}
-.item{display:flex;align-items:center;gap:10px;background:#ffffff14;border:1px solid #ffffff22;border-radius:14px;padding:8px 10px;margin-bottom:8px}
-.item img,.item .ic{width:54px;height:54px;flex:0 0 54px;font-size:36px;display:flex;align-items:center;justify-content:center}
-.item .tx{flex:1;font-size:13px;line-height:1.3;min-width:0}
-.item .tx b{display:block;font-size:15px;margin-bottom:1px}
-.item button{border:0;border-radius:11px;padding:10px 12px;font:inherit;font-weight:800;min-width:78px;cursor:pointer;background:linear-gradient(#ffe066,#ffb300);color:#3a2100}
-.item button.own{background:#3aa76d;color:#fff}
-.item button:disabled{background:#ffffff26;color:#ffffff80;cursor:default}
+body.en-tienda #hud, body.en-tienda #sel, body.en-tienda #pie{display:none}
+#t3d{position:fixed;inset:0;z-index:7;pointer-events:none}
+#tbar{position:absolute;top:calc(8px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:8px;align-items:center;justify-content:space-between;pointer-events:auto}
+#tbar .it{background:var(--glass);border:1px solid #ffffff30;border-radius:14px;padding:7px 12px;font-size:20px;color:var(--gold);font-weight:800;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#tbar button{background:#ffffff22;border:1px solid #ffffff40;border-radius:14px;color:#fff;font:inherit;font-weight:700;padding:9px 14px;cursor:pointer}
+#tbub{position:absolute;top:calc(62px + env(safe-area-inset-top));left:10px;right:10px;max-width:420px;margin:0 auto;background:#fff;color:#2a1250;border-radius:14px;padding:8px 12px;font-size:14px;line-height:1.35;pointer-events:none}
+@media (min-width:700px){#tbub{left:20px;right:auto;margin:0;width:320px;top:72px}}
+#tpanel{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;display:flex;gap:10px;align-items:center;background:linear-gradient(#35176eee,#1d0b40f2);border:1px solid #ffffff30;border-radius:18px;padding:12px 14px;pointer-events:auto}
+#tpanel .pt{flex:1;min-width:0;font-size:13px;line-height:1.3}
+#tpanel .pt b{display:block;font-size:16px;color:var(--gold);margin-bottom:2px}
+.tbtn{border:0;border-radius:12px;padding:12px 14px;font:inherit;font-weight:800;min-width:118px;cursor:pointer;background:linear-gradient(#ffe066,#ffb300);color:#3a2100}
+.tbtn.own{background:#3aa76d;color:#fff}
+.tbtn:disabled{background:#ffffff26;color:#ffffff80;cursor:default}
 @keyframes flota{50%{transform:translateY(-5px) rotate(3deg)}}
 @keyframes lat{50%{transform:scale(1.2)}}
 @keyframes ban{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.05)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
@@ -87,7 +83,11 @@ canvas{cursor:crosshair;position:fixed;inset:0;width:100%;height:100%;display:bl
 <div id="sel"></div>
 <div id="pie">Tocá para tirar una moneda<small id="gratis"></small></div>
 <div id="banner"></div>
-<div id="tienda" hidden><div class="box" id="tiendaBody"></div></div>
+<div id="t3d" hidden>
+  <div id="tbar"><div class="it">🪙 <span id="tbal">0</span></div><button id="bSalirT">✕ Salir de la tienda</button></div>
+  <div id="tbub"></div>
+  <div id="tpanel"></div>
+</div>
 <div id="inicio">
   <div class="box">
     <h1>🪙 Lluvia de Monedas</h1>
@@ -186,6 +186,7 @@ function ajustar(){
   camera.position.copy(TARGET).addScaledVector(DIR, Math.max(d, 0));
   camera.lookAt(TARGET);
   camera.updateProjectionMatrix();
+  if(tienda3d) ajustarT();
 }
 addEventListener('resize', ajustar);
 
@@ -506,11 +507,12 @@ function bucle(now){
   const dt = Math.min(0.05, (now-tPrev)/1000 || 0.016); tPrev = now;
   if(jugando && !tiendaAbierta) paso(dt);
   else if(!jugando){ tiempoPush += dt; pusher.position.set(0, PUSH_Y/2, frentePush()-1.5); pushTop.position.set(0, PUSH_Y+0.02, frentePush()-0.1); }
-  renderer.render(scene, camera);
+  if(tiendaAbierta){ animarTienda(dt); renderer.render(escT, camT); }
+  else renderer.render(scene, camera);
   requestAnimationFrame(bucle);
 }
 
-/* ======== Tienda ======== */
+/* ======== Previas para los botones ======== */
 function hacerPrevias(){
   try{
     const r2 = new THREE.WebGLRenderer({alpha:true, antialias:true, preserveDrawingBuffer:true});
@@ -526,49 +528,244 @@ function hacerPrevias(){
     r2.dispose(); r2.forceContextLoss();
   }catch(e){}
 }
-function pintarTienda(frase){
-  const ic = k => prev[k] ? '<img src="'+prev[k]+'" alt="">' : '<span class="ic">🪙</span>';
-  let h = '<div class="vend"><div class="av">🧙‍♂️</div><div class="bub"><b>Don Doblón</b><br>'+(frase||pick(FRASES))+'</div></div>';
-  h += '<div class="tit2">Tenés <b>🪙 '+balance+'</b></div><div class="tit2">Monedas de materiales</div>';
-  for(const k in VEND){
-    const v = VEND[k], tiene = unl[k];
-    h += '<div class="item">'+ic(k)+'<div class="tx"><b>'+v.n+'</b>'+v.d+'</div>'+
-      (tiene ? '<button class="own" data-usar="'+k+'">'+(sel===k?'Elegida ✔':'Usar')+'</button>'
-             : '<button data-buy="'+k+'"'+(balance<v.precio?' disabled':'')+'>🪙 '+v.precio+'</button>')+'</div>';
+/* ======== Tienda 3D ======== */
+const escT = new THREE.Scene();
+const camT = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
+const TT = new THREE.Vector3(0, 0.7, 0);
+let camTBase = new THREE.Vector3(), tienda3d = null, itemSel = null, tT = 0, lookX = 0, fraseT = '';
+const NC = {plata:'Plata', oro:'Oro', esmeralda:'Esmeralda', gigante:'Gigante', rubi:'Rubí', amatista:'Amatista', zafiro:'Zafiro', diamante:'Diamante', alcancia:'Alcancía', turbo:'Turbo', lluvia:'Lluvia'};
+
+function ajustarT(){
+  camT.aspect = innerWidth/innerHeight;
+  const tanV = Math.tan(camT.fov*Math.PI/360);
+  const dW = 5.9/(tanV*camT.aspect);
+  const dH = (camT.aspect > 1 ? 10.3 : 9.3)/tanV;
+  const d = Math.max(dW, dH, 14);
+  camTBase.set(0, TT.y + 1.2, TT.z + d);
+  camT.position.copy(camTBase); camT.lookAt(TT); camT.updateProjectionMatrix();
+}
+
+function matS(c, o){ return new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:.5, metalness:.1}, o||{})); }
+function esfera(r, c, x, y, z, sx, sy, sz){ const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), matS(c)); m.position.set(x,y,z); if(sx) m.scale.set(sx,sy,sz); return m; }
+
+function crearVendedor(){
+  const g = new THREE.Group();
+  const robe = new THREE.Mesh(new THREE.ConeGeometry(1.05, 2.3, 28), matS(0x3b5bdb)); robe.position.y = 1.15; g.add(robe);
+  const cinto = new THREE.Mesh(new THREE.TorusGeometry(.56, .08, 8, 28), matS(0xffd23f, {metalness:.6})); cinto.rotation.x = Math.PI/2; cinto.position.y = 1.2; g.add(cinto);
+  g.add(esfera(.5, 0xf4c58a, 0, 2.65, 0));
+  const barba = new THREE.Mesh(new THREE.ConeGeometry(.46, 1.1, 18), matS(0xf4f4f4)); barba.rotation.x = Math.PI; barba.position.set(0, 2.15, .3); g.add(barba);
+  g.add(esfera(.12, 0xe9a46f, 0, 2.62, .5));
+  g.add(esfera(.06, 0x111111, -.18, 2.8, .45)); g.add(esfera(.06, 0x111111, .18, 2.8, .45));
+  for(const s of [-1,1]){ const c = new THREE.Mesh(new THREE.BoxGeometry(.28,.07,.07), matS(0xf4f4f4)); c.position.set(s*.18, 2.92, .46); c.rotation.z = s*-.2; g.add(c); }
+  const ala = new THREE.Mesh(new THREE.CylinderGeometry(.95, .95, .08, 28), matS(0x4a24a0)); ala.position.y = 3.02; g.add(ala);
+  const sombrero = new THREE.Mesh(new THREE.ConeGeometry(.62, 1.5, 24), matS(0x5b2fa8)); sombrero.position.y = 3.75; g.add(sombrero);
+  const banda = new THREE.Mesh(new THREE.TorusGeometry(.6, .06, 8, 28), matS(0xffd23f, {metalness:.6})); banda.rotation.x = Math.PI/2; banda.position.y = 3.13; g.add(banda);
+  const estrella = new THREE.Mesh(new THREE.OctahedronGeometry(.16), new THREE.MeshBasicMaterial({color:0xffe066})); estrella.position.set(0, 3.6, .5); g.add(estrella);
+  for(const s of [-1,1]){
+    const man = new THREE.Mesh(new THREE.CylinderGeometry(.24, .3, .95, 14), matS(0x3b5bdb)); man.position.set(s*.78, 1.6, .25); man.rotation.z = s*.55; g.add(man);
+    g.add(esfera(.2, 0xf4c58a, s*1.05, 1.2, .35));
   }
-  h += '<div class="tit2">Mejoras</div>';
-  for(const m of MEJ){
-    const l = ups[m.id], tope = l >= m.precios.length;
-    h += '<div class="item"><span class="ic">'+m.ic+'</span><div class="tx"><b>'+m.n+' · nivel '+l+'/'+m.precios.length+'</b>'+(tope?'¡Al máximo!':m.efectos[l])+'</div>'+
-      (tope ? '<button class="own" disabled>Listo ✔</button>' : '<button data-mej="'+m.id+'"'+(balance<m.precios[l]?' disabled':'')+'>🪙 '+m.precios[l]+'</button>')+'</div>';
+  // moneda flotando en la mano
+  const mm = new THREE.Mesh(geos.diamante, mats.diamante); mm.scale.setScalar(.9); mm.rotation.x = Math.PI/2;
+  const piv = new THREE.Group(); piv.position.set(1.05, 1.95, .45); piv.add(mm); g.add(piv); g.userData.piv = piv;
+  return g;
+}
+function crearAlcancia(){
+  const g = new THREE.Group(), rosa = 0xff8fb3;
+  g.add(esfera(.8, rosa, 0, 0, 0, 1.15, .92, .92));
+  const hoc = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .28, 16), matS(0xff6f9f)); hoc.rotation.z = Math.PI/2; hoc.position.set(.98, -.06, 0); g.add(hoc);
+  for(const s of [-1,1]){
+    const o = new THREE.Mesh(new THREE.ConeGeometry(.2, .35, 4), matS(0xff6f9f)); o.position.set(.5, .78, s*.35); o.rotation.x = s*.3; g.add(o);
+    g.add(esfera(.07, 0x111111, .72, .22, s*.36));
+    for(const px of [-.5,.5]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .38, 12), matS(0xff6f9f)); p.position.set(px, -.78, s*.38); g.add(p); }
   }
-  h += '<div class="tit2">Otras cosas</div><div class="item"><span class="ic">🌧️</span><div class="tx"><b>Lluvia de monedas</b>Hace llover 10 monedas sobre la mesa apenas cerrás la tienda.</div><button data-lluvia="1"'+(balance<LLUVIA_PRECIO?' disabled':'')+'>🪙 '+LLUVIA_PRECIO+'</button></div>';
-  h += '<button class="btn" id="bCerrarT">Seguir jugando</button>';
-  const body = $('tiendaBody'), y = body.scrollTop;
-  body.innerHTML = h; body.scrollTop = y;
+  const cola = new THREE.Mesh(new THREE.TorusGeometry(.14, .04, 8, 14), matS(0xff6f9f)); cola.position.set(-1.12, .15, 0); g.add(cola);
+  const ran = new THREE.Mesh(new THREE.BoxGeometry(.55, .05, .1), matS(0x3a1530)); ran.position.set(0, .86, 0); g.add(ran);
+  const mon = new THREE.Mesh(geos.oro, mats.oro); mon.scale.setScalar(.8); mon.position.set(0, 1.15, 0); g.add(mon);
+  g.scale.setScalar(.95); g.userData.moneda = mon;
+  return g;
+}
+function crearRayo(){
+  const sh = new THREE.Shape();
+  [[.3,1.2],[-.5,-.1],[-.02,-.1],[-.3,-1.2],[.5,.2],[.04,.2]].forEach((p,i)=> i ? sh.lineTo(p[0],p[1]) : sh.moveTo(p[0],p[1]));
+  const geo = new THREE.ExtrudeGeometry(sh, {depth:.3, bevelEnabled:true, bevelThickness:.06, bevelSize:.06, bevelSegments:2});
+  geo.center();
+  const m = new THREE.Mesh(geo, matS(0xffe14a, {emissive:0xffb300, emissiveIntensity:.7, metalness:.2, roughness:.3}));
+  m.scale.setScalar(1.05); return m;
+}
+function crearNube(){
+  const g = new THREE.Group(), bl = 0xe6efff;
+  g.add(esfera(.5, bl, -.62, .45, 0)); g.add(esfera(.66, bl, 0, .7, 0)); g.add(esfera(.5, bl, .62, .45, 0)); g.add(esfera(.5, bl, 0, .35, .15, 1.9, .8, 1));
+  g.userData.gotas = [];
+  for(let i=0;i<5;i++){
+    const d = esfera(.1, 0x5fb3ff, -.7+i*.35, -.2, (i%2?.2:-.1), 1, 1.7, 1); g.add(d); g.userData.gotas.push({m:d, o:i*.37});
+  }
+  g.position.y = .3; return g;
+}
+
+function construirTienda(){
+  if(tienda3d) return;
+  const T = tienda3d = {items:[], hits:[], aro:null, vend:null, vendHit:null, jump:0};
+  // pared
+  const paredTex = tex((g,w,h)=>{ g.fillStyle='#2a1160'; g.fillRect(0,0,w,h); g.fillStyle='#331a72'; for(let i=0;i<8;i+=2) g.fillRect(i*w/8,0,w/8,h); g.fillStyle='#ffffff10'; for(let i=0;i<30;i++) g.fillRect(Math.random()*w, Math.random()*h, 3, 3); }, 256, 256);
+  paredTex.wrapS = paredTex.wrapT = THREE.RepeatWrapping; paredTex.repeat.set(4, 3);
+  const pared = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), new THREE.MeshStandardMaterial({map:paredTex, roughness:.9}));
+  pared.position.set(0, 0, -2.4); escT.add(pared);
+  escT.add(new THREE.HemisphereLight(0xffffff, 0x6a3fb0, 1.0));
+  const d1 = new THREE.DirectionalLight(0xfff0d0, 1.5); d1.position.set(-3, 9, 9); escT.add(d1);
+  const pl = new THREE.PointLight(0xffd27a, 45, 22); pl.position.set(0, 5, 6); escT.add(pl);
+  const pl2 = new THREE.PointLight(0xff4fd8, 30, 20); pl2.position.set(-6, -2, 6); escT.add(pl2);
+
+  // cartel
+  const cartelT = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 1.2), new THREE.MeshBasicMaterial({map:tex((g,w,h)=>{
+    g.fillStyle = '#1a0a38'; g.fillRect(0,0,w,h);
+    const gr = g.createLinearGradient(0,0,w,0); gr.addColorStop(0,'#ff3cac'); gr.addColorStop(1,'#ffb300');
+    g.strokeStyle = gr; g.lineWidth = 8; g.strokeRect(8,8,w-16,h-16);
+    g.fillStyle = gr; g.font = 'bold 76px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('TIENDA DE DON DOBLÓN', w/2, h/2+4);
+  }, 1024, 142)}));
+  cartelT.position.set(0, 9.3, -1.9); escT.add(cartelT);
+  for(let i=0;i<14;i++){ const b = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), new THREE.MeshBasicMaterial({color:i%2?0xffe066:0xff5ccf})); b.position.set(-5.2+i*.8, 10.2, -1.8); escT.add(b); }
+
+  // repisas
+  const madera = matS(0x8a5a33, {roughness:.7});
+  const planks = [3.5, 0.5, -2.6, -5.7];
+  planks.forEach((y,i)=>{
+    const p = new THREE.Mesh(new THREE.BoxGeometry(10.6, .3, 1.9), madera); p.position.set(0, y-.15, -.1); escT.add(p);
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(10.6, .12, .08), matS(0xffd23f, {metalness:.6, roughness:.3})); fr.position.set(0, y-.02, .86); escT.add(fr);
+  });
+  for(const x of [-5.15, 5.15]){ const l = new THREE.Mesh(new THREE.BoxGeometry(.3, 9.6, 1.9), madera); l.position.set(x, -1.1, -.1); escT.add(l); }
+
+  // vendedor
+  const v = crearVendedor(); v.scale.setScalar(1.0); v.position.set(0, 3.5, -.6); escT.add(v); T.vend = v;
+  const vh = new THREE.Mesh(new THREE.SphereGeometry(2, 8, 8), new THREE.MeshBasicMaterial({transparent:true, opacity:0, depthWrite:false}));
+  vh.position.set(0, 2.2, 0); v.add(vh); T.vendHit = vh;
+
+  // aro de selección
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(1.15, .07, 10, 40), new THREE.MeshBasicMaterial({color:0x55f0ff}));
+  aro.visible = false; escT.add(aro); T.aro = aro;
+
+  // objetos
+  const filas = [['plata','oro','esmeralda','gigante'], ['rubi','amatista','zafiro','diamante'], ['alcancia','turbo','lluvia']];
+  filas.forEach((fila, r)=>{
+    const xs = fila.length===4 ? [-3.75,-1.25,1.25,3.75] : [-2.5, 0, 2.5], y = planks[r+1] + 1.05;
+    fila.forEach((k, i)=>{
+      const g = new THREE.Group(); g.position.set(xs[i], y, 0);
+      const giro = new THREE.Group(); g.add(giro);
+      let tipo = 'moneda';
+      if(VEND[k]){
+        const m = new THREE.Mesh(geos[k], mats[k]); m.castShadow = false;
+        m.scale.setScalar((k==='gigante' ? 1.05 : 1.7)); m.rotation.x = Math.PI/2; giro.add(m);
+      }else if(k==='alcancia'){ giro.add(crearAlcancia()); tipo = 'mej'; }
+      else if(k==='turbo'){ giro.add(crearRayo()); tipo = 'mej'; }
+      else { giro.add(crearNube()); tipo = 'lluvia'; }
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(.8, .95, .2, 24), matS(0x24104f, {metalness:.3})); ped.position.y = -1.05; g.add(ped);
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 8), new THREE.MeshBasicMaterial({transparent:true, opacity:0, depthWrite:false}));
+      g.add(hit);
+      // etiqueta
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96;
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tx, transparent:true, depthTest:false}));
+      sp.scale.set(2.2, .825, 1); sp.position.set(0, -1.72, .6); sp.renderOrder = 10; g.add(sp);
+      const it = {k, tipo, g, giro, hit, cv, tx, y, s:1};
+      hit.userData.item = it; T.hits.push(hit); T.items.push(it);
+      escT.add(g);
+    });
+  });
+  ajustarT();
+}
+
+function estadoItem(it){
+  const k = it.k;
+  if(it.tipo==='moneda'){
+    const v = VEND[k];
+    if(!unl[k]) return {n:NC[k], d:v.d, txt:'🪙 '+v.precio, btn:'Comprar · 🪙 '+v.precio, dis:balance<v.precio, col:balance>=v.precio?'#ffd23f':'#9a8fb0', own:false};
+    return {n:NC[k], d:v.d, txt:sel===k?'Elegida ✔':'Tuya ✔', btn:sel===k?'Elegida ✔':'Usar esta moneda', dis:sel===k, col:'#5fe39a', own:true};
+  }
+  if(it.tipo==='mej'){
+    const m = MEJ.filter(x=>x.id===k)[0], l = ups[k];
+    if(l >= m.precios.length) return {n:m.n, d:'¡Al máximo!', txt:'Máximo ✔', btn:'Listo ✔', dis:true, col:'#5fe39a', own:true};
+    return {n:m.n+' · nivel '+l+'/'+m.precios.length, d:m.efectos[l], txt:'Nv '+l+'/'+m.precios.length+' · 🪙 '+m.precios[l], btn:'Mejorar · 🪙 '+m.precios[l], dis:balance<m.precios[l], col:balance>=m.precios[l]?'#ffd23f':'#9a8fb0', own:false};
+  }
+  return {n:'Lluvia de monedas', d:'Hace llover 10 monedas sobre la mesa apenas salís de la tienda.', txt:'🪙 '+LLUVIA_PRECIO, btn:'Comprar · 🪙 '+LLUVIA_PRECIO, dis:balance<LLUVIA_PRECIO, col:balance>=LLUVIA_PRECIO?'#ffd23f':'#9a8fb0', own:false};
+}
+function dibujarEtiqueta(it){
+  const e = estadoItem(it), g = it.cv.getContext('2d');
+  g.clearRect(0,0,256,96);
+  g.fillStyle = '#1d0b40e6'; g.beginPath(); g.roundRect ? g.roundRect(6,6,244,84,18) : g.rect(6,6,244,84); g.fill();
+  g.strokeStyle = it===itemSel ? '#55f0ff' : '#ffffff40'; g.lineWidth = 4; g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff'; g.font = 'bold 28px system-ui, sans-serif'; g.fillText(NC[it.k], 128, 30);
+  g.fillStyle = e.col; g.font = 'bold 28px system-ui, sans-serif'; g.fillText(e.txt, 128, 65);
+  it.tx.needsUpdate = true;
+}
+function refrescarTienda(){
+  if(!tienda3d) return;
+  tienda3d.items.forEach(dibujarEtiqueta);
+  $('tbal').textContent = balance;
+  const p = $('tpanel');
+  if(!itemSel){ p.innerHTML = '<div class="pt"><b>¡Bienvenido!</b><span>Tocá una moneda o un objeto para verlo. Tocá a Don Doblón para que te hable.</span></div>'; }
+  else{
+    const e = estadoItem(itemSel);
+    p.innerHTML = '<div class="pt"><b>'+e.n+'</b><span>'+e.d+'</span></div><button id="tbtn" class="tbtn'+(e.own?' own':'')+'"'+(e.dis?' disabled':'')+'>'+e.btn+'</button>';
+  }
+  $('tbub').innerHTML = '<b>Don Doblón</b> '+fraseT;
+}
+function decir(f){ fraseT = f; $('tbub').innerHTML = '<b>Don Doblón</b> '+f; }
+function seleccionar(it){
+  itemSel = it; tienda3d.aro.visible = true; sTiro();
+  decir(it.tipo==='moneda' ? (unl[it.k] ? '¡Esa es tuya! Elegila para tirarla.' : pick(['¡Mirá cómo brilla!','Buena elección, campeón.','Esa se vende rápido…'])) : pick(['Eso mejora tu máquina.','Una inversión inteligente.']));
+  refrescarTienda();
+}
+function accionTienda(){
+  const it = itemSel; if(!it) return; const e = estadoItem(it); if(e.dis) return;
+  const k = it.k;
+  if(it.tipo==='moneda'){
+    if(!unl[k]){ balance -= VEND[k].precio; unl[k] = true; sel = k; actualizarFantasma(); sCobro(5); tienda3d.jump = 1; decir('¡Excelente compra! La '+VEND[k].n.toLowerCase()+' ya es tuya.'); }
+    else{ sel = k; actualizarFantasma(); sCombo(); decir('¡Lista para tirar!'); }
+  }else if(it.tipo==='mej'){
+    const m = MEJ.filter(x=>x.id===k)[0];
+    balance -= m.precios[ups[k]]; ups[k]++; sCobro(5); tienda3d.jump = 1; decir('¡Eso se nota! '+m.n+' mejorada.');
+  }else{
+    balance -= LLUVIA_PRECIO; for(let i=0;i<10;i++) lluviaCola.push(i*0.16); sCombo(); tienda3d.jump = 1; decir('¡Que llueva! Salí de la tienda y mirá.');
+  }
+  hud(); refrescarTienda();
+}
+function pickearTienda(e){
+  ndc.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1);
+  raycaster.setFromCamera(ndc, camT);
+  const hit = raycaster.intersectObjects(tienda3d.hits, false)[0];
+  if(hit){ seleccionar(hit.object.userData.item); return; }
+  if(raycaster.intersectObject(tienda3d.vendHit, false)[0]){ decir(pick(FRASES)); tienda3d.jump = 1; sTiro(); }
+}
+function animarTienda(dt){
+  tT += dt; const T = tienda3d;
+  T.vend.position.y = 3.5 + Math.sin(tT*2)*.06 + Math.abs(Math.sin(tT*14))*T.jump*.5;
+  T.jump *= 0.93; T.vend.rotation.y = Math.sin(tT*.8)*.12;
+  if(T.vend.userData.piv){ T.vend.userData.piv.rotation.y += dt*2.2; T.vend.userData.piv.position.y = 1.95 + Math.sin(tT*3)*.07; }
+  for(const it of T.items){
+    const sel_ = it===itemSel, ob = sel_ ? 1.22 : 1;
+    it.s += (ob - it.s)*Math.min(1, dt*10); it.giro.scale.setScalar(it.s);
+    it.giro.rotation.y += dt*(sel_ ? 2.4 : 0.9);
+    it.giro.position.y = Math.sin(tT*1.6 + it.g.position.x)*.07;
+    if(it.k==='lluvia'){ for(const d of it.giro.children[0].userData.gotas){ const f = ((tT*.7 + d.o)%1); d.m.position.y = -.2 - f*1.0; d.m.material.opacity = 1; d.m.visible = f < .9; } }
+    if(it.k==='alcancia'){ const m = it.giro.children[0].userData.moneda; m.rotation.y += dt*4; }
+  }
+  if(itemSel){ T.aro.position.set(itemSel.g.position.x, itemSel.g.position.y, -.5); T.aro.rotation.z += dt; }
+  const tx = itemSel ? itemSel.g.position.x*0.12 : 0; lookX += (tx - lookX)*Math.min(1, dt*3);
+  camT.position.x = camTBase.x + lookX + Math.sin(tT*.35)*.2; camT.position.y = camTBase.y + Math.sin(tT*.27)*.1;
+  camT.lookAt(TT.x + lookX*.5, TT.y, TT.z);
 }
 function abrirTienda(){
   if(!jugando || tiendaAbierta) return;
-  clearInterval(rep); tiendaAbierta = true; $('tienda').hidden = false; pintarTienda(); sCombo();
+  clearInterval(rep); construirTienda(); tiendaAbierta = true; itemSel = null; tienda3d.aro.visible = false;
+  document.body.classList.add('en-tienda'); $('t3d').hidden = false;
+  fraseT = pick(FRASES); refrescarTienda(); sCombo();
 }
-function cerrarTienda(){ tiendaAbierta = false; $('tienda').hidden = true; hud(); }
+function cerrarTienda(){ tiendaAbierta = false; $('t3d').hidden = true; document.body.classList.remove('en-tienda'); hud(); }
 $('bTienda').onclick = abrirTienda;
-$('tiendaBody').addEventListener('click', e=>{
-  const b = e.target.closest('button'); if(!b || b.disabled) return;
-  if(b.id === 'bCerrarT'){ cerrarTienda(); return; }
-  if(b.dataset.buy){
-    const k = b.dataset.buy, v = VEND[k]; if(unl[k] || balance < v.precio) return;
-    balance -= v.precio; unl[k] = true; sel = k; actualizarFantasma(); sCobro(5); hud(); pintarTienda('¡Excelente elección! La '+v.n.toLowerCase()+' ya es tuya.');
-  }else if(b.dataset.usar){
-    sel = b.dataset.usar; actualizarFantasma(); sCombo(); hud(); pintarTienda('¡Buena esa! Ya la tenés lista para tirar.');
-  }else if(b.dataset.mej){
-    const m = MEJ.filter(x=>x.id===b.dataset.mej)[0], l = ups[m.id]; if(l >= m.precios.length || balance < m.precios[l]) return;
-    balance -= m.precios[l]; ups[m.id]++; sCobro(5); hud(); pintarTienda('¡Eso se nota! '+m.n+' mejorada.');
-  }else if(b.dataset.lluvia){
-    if(balance < LLUVIA_PRECIO) return;
-    balance -= LLUVIA_PRECIO; for(let i=0;i<10;i++) lluviaCola.push(i*0.16); sCombo(); hud(); pintarTienda('¡Que llueva! Cerrá la tienda y mirá.');
-  }
-});
+$('bSalirT').onclick = cerrarTienda;
+$('tpanel').addEventListener('click', e=>{ const b = e.target.closest('#tbtn'); if(b && !b.disabled) accionTienda(); });
 $('sel').addEventListener('click', e=>{
   const b = e.target.closest('[data-sel]'); if(!b) return;
   sel = b.dataset.sel; actualizarFantasma(); sTiro(); hud();
@@ -583,7 +780,9 @@ function apuntar(e){
 }
 let rep = 0;
 canvas.addEventListener('pointerdown', e=>{
-  e.preventDefault(); apuntar(e); tiroJugador();
+  e.preventDefault();
+  if(tiendaAbierta){ pickearTienda(e); return; }
+  apuntar(e); tiroJugador();
   clearInterval(rep); rep = setInterval(tiroJugador, 300);
   try{ canvas.setPointerCapture(e.pointerId); }catch(_){}
 });
@@ -609,7 +808,7 @@ $('bJugar').onclick = ()=>{ $('inicio').hidden = true; jugando = true; sCombo();
 /* ======== Arranque ======== */
 cargarJuego(); ajustar(); pintarSon(); sembrar(); hacerPrevias(); actualizarFantasma(); hud();
 requestAnimationFrame(bucle);
-window.__monedas = { get coins(){return coins}, set balance(v){balance=v;hud()}, get sel(){return sel}, get balance(){return balance}, get ganadas(){return ganadas}, tirar, camera, set jugar(v){jugando=v} };
+window.__monedas = { get tienda(){return tienda3d}, camT, get coins(){return coins}, set balance(v){balance=v;hud()}, get sel(){return sel}, get balance(){return balance}, get ganadas(){return ganadas}, tirar, camera, set jugar(v){jugando=v} };
 </script>
 </body>
 </html>
