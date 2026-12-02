@@ -2139,16 +2139,37 @@ document.addEventListener('gesturestart',function(e){ e.preventDefault(); });
 var mapT=-1;
 function toggleMap(){ var m=$('mapov'); m.hidden=!m.hidden; if(!m.hidden){ unlockMouse(); drawMap(); } else lockMouse(); }
 $('mapBtn').addEventListener('click',toggleMap); $('mapov').addEventListener('click',toggleMap);
-function drawMap(){ var c=$('mapc'), x=c.getContext('2d'), W2=c.width, H2=c.height, x0=-16, x1=74, z0=-12, z1=44, k=Math.min((W2-40)/(x1-x0),(H2-40)/(z1-z0)), ox=20, oz=20;
+/* where the player should go next, following the puzzle chain */
+function mapTarget(){ var id=null; for(var i=0;i<CHAIN.length;i++){ if(!S.solved[CHAIN[i]]){ id=CHAIN[i]; break; } } if(!id) return null;
+  if(id==='salida'){ if(!S.flags.clockSeen||!S.flags.finalArmed) return {room:'aula',why:'mirá el reloj'}; return {room:'salida',why:'escapá por la salida'}; }
+  if(id==='llave') return {room:'patio',why:'buscá la llave',spot:S.flags.llaveOut&&S.G.llave?[S.G.llave.x,S.G.llave.z]:null};
+  if(id==='cajaluz') return {room:'patio',why:'arreglá la caja de luz',spot:[27.75,14.6]};
+  if(id.indexOf('d_')===0) return {room:id.slice(2),why:'abrí la puerta'};
+  for(var k=0;k<STATIONS.length;k++) if(STATIONS[k][0]===id) return {room:STATIONS[k][1],why:'resolvé los acertijos'};
+  return null; }
+function fitLabel(x,t,cx,cy,w,h,style,rot){ function wide(ls,sz){ x.font=style+sz+'px Georgia, serif'; return Math.max.apply(null,ls.map(function(l){ return x.measureText(l).width; })); }
+  function fit(ls,maxS){ var sz=maxS; while(sz>7&&(wide(ls,sz)>w-10||ls.length*sz*1.15>h-6)) sz-=.5; return sz; }
+  var lines=[t], size=fit(lines,20);
+  if(t.indexOf(' ')>0){ var ws=t.split(' '); for(var c=1;c<ws.length;c++){ var a=[ws.slice(0,c).join(' '),ws.slice(c).join(' ')], sz=fit(a,18); if(sz>size+1.5){ size=sz; lines=a; } } }
+  x.font=style+size+'px Georgia, serif'; x.textAlign='center'; x.textBaseline='middle'; x.save(); x.translate(cx,cy); if(rot) x.rotate(-PI/2);
+  lines.forEach(function(l,i){ x.fillText(l,0,(i-(lines.length-1)/2)*size*1.12); }); x.restore(); }
+function drawMap(){ var c=$('mapc'), x=c.getContext('2d'), W2=c.width, H2=c.height, x0=-16, x1=74, z0=-12, z1=44, k=Math.min((W2-40)/(x1-x0),(H2-80)/(z1-z0)), ox=20, oz=20;
   function P(px,pz){ return [ox+(px-x0)*k, oz+(pz-z0)*k]; }
+  var tg=mapTarget(), pulse=.5+.5*Math.sin(performance.now()/260);
   x.fillStyle='#e8e1c9'; x.fillRect(0,0,W2,H2);
-  ZRECTS.forEach(function(r){ var a=P(r[1],r[3]), b=P(r[2],r[4]), id=r[0], corr=(id==='pasillo'||id==='galO'||id==='galE'||id==='pasilloS'||id==='hall');
+  ZRECTS.forEach(function(r){ var a=P(r[1],r[3]), b=P(r[2],r[4]), id=r[0], corr=(id==='pasillo'||id==='galO'||id==='galE'||id==='pasilloS'||id==='hall'), isT=tg&&tg.room===id;
     x.fillStyle=id==='patio'?'#c9d3c0':(corr?'#d6cdb2':(S.cleared[id]?'#b7d3b0':(S.rs&&S.rs.room===id?'#e8c890':'#efe9d6'))); x.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);
-    x.strokeStyle='#5a5040'; x.lineWidth=2; x.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);
-    var nm=ZN[id]||id; x.fillStyle=id===zone?'#a0101a':'#3a3226'; x.font=(corr?'italic ':'bold ')+Math.max(11,Math.min(18,(b[0]-a[0])/7))+'px Georgia, serif'; x.textAlign='center'; x.textBaseline='middle';
-    var cx=(a[0]+b[0])/2, cy=(a[1]+b[1])/2; if(id==='galO'||id==='galE'){ x.save(); x.translate(cx,cy); x.rotate(-PI/2); x.fillText(nm,0,0); x.restore(); } else x.fillText(nm,cx,cy); });
-  var e=P(72,0); x.fillStyle='#2a7a3a'; x.fillRect(e[0]-4,e[1]-14,8,28); x.font='bold 14px Georgia'; x.fillText('SALIDA',e[0]-34,e[1]-20);
-  var me=P(S.px,S.pz), f=fwd(); x.fillStyle='#c8141e'; x.beginPath(); x.arc(me[0],me[1],9,0,PI*2); x.fill(); x.strokeStyle='#c8141e'; x.lineWidth=4; x.beginPath(); x.moveTo(me[0],me[1]); x.lineTo(me[0]+f.x*26,me[1]+f.z*26); x.stroke(); }
+    if(isT){ x.fillStyle='rgba(240,190,40,'+(.35+.4*pulse)+')'; x.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]); }
+    x.strokeStyle=isT?'#c07a00':'#5a5040'; x.lineWidth=isT?5:2; x.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1]); });
+  ZRECTS.forEach(function(r){ var a=P(r[1],r[3]), b=P(r[2],r[4]), id=r[0], corr=(id==='pasillo'||id==='galO'||id==='galE'||id==='pasilloS'||id==='hall'), rot=(id==='galO'||id==='galE');
+    x.fillStyle=id===zone?'#a0101a':'#3a3226'; var w=b[0]-a[0], h=b[1]-a[1]; fitLabel(x,ZN[id]||id,(a[0]+b[0])/2,(a[1]+b[1])/2,rot?h:w,rot?w:h,corr?'italic ':'bold ',rot); });
+  var e=P(72,0); x.fillStyle='#2a7a3a'; x.fillRect(e[0]-4,e[1]-14,8,28); x.font='bold 14px Georgia, serif'; x.textAlign='left'; x.textBaseline='middle'; x.fillText('SALIDA',e[0]+8,e[1]-22);
+  var me=P(S.px,S.pz), f=fwd();
+  if(tg){ var tc; if(tg.room==='salida') tc=e; else if(tg.spot) tc=P(tg.spot[0],tg.spot[1]); else { ZRECTS.forEach(function(r){ if(r[0]===tg.room){ var ra=P(r[1],r[3]), rb=P(r[2],r[4]); tc=[rb[0]-14,(ra[1]+rb[1])/2<P(0,0)[1]?ra[1]+14:rb[1]-14]; } }); }
+    if(tc){ x.save(); x.setLineDash([10,8]); x.strokeStyle='rgba(192,122,0,.85)'; x.lineWidth=3; x.beginPath(); x.moveTo(me[0],me[1]); x.lineTo(tc[0],tc[1]); x.stroke(); x.restore();
+      x.fillStyle='#c07a00'; x.beginPath(); for(var st=0;st<10;st++){ var ang=-PI/2+st*PI/5, rr=st%2?7:16+pulse*3; x.lineTo(tc[0]+Math.cos(ang)*rr,tc[1]+Math.sin(ang)*rr); } x.closePath(); x.fill(); x.strokeStyle='#5a3a00'; x.lineWidth=2; x.stroke(); }
+    var nm=tg.room==='salida'?'la SALIDA':(ZN[tg.room]||tg.room); x.fillStyle='#3a2a10'; x.font='bold 22px Georgia, serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('★ Próximo objetivo: '+nm+' — '+tg.why,W2/2,H2-26); }
+  x.fillStyle='#c8141e'; x.beginPath(); x.arc(me[0],me[1],9,0,PI*2); x.fill(); x.strokeStyle='#c8141e'; x.lineWidth=4; x.beginPath(); x.moveTo(me[0],me[1]); x.lineTo(me[0]+f.x*26,me[1]+f.z*26); x.stroke(); }
 function behindYou(face){ if(S.mode!=='fuerte'){ whisper('detrás tuyo'); return; } var f=fwd(); setGhostFace(face===undefined?1:face); ghost.position.set(S.px-f.x*1.3,0,S.pz-f.z*1.3); ghost.lookAt(S.px,0,S.pz); ghost.visible=true; behind={t:9}; whisper('detrás tuyo'); snd.breath(); }
 function peekAt(x,z,face,ms){ setGhostFace(face); ghost.position.set(x,-.05,z); ghost.lookAt(S.px,0,S.pz); ghost.visible=true; snd.sting(); flashBoost=1.5; setTimeout(function(){ ghost.visible=false; },S.mode==='fuerte'?ms||450:200); }
 function startRunner(cb){ if(!zombie) return startRunnerOld(cb);
