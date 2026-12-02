@@ -1121,9 +1121,9 @@ function glassWraith(o,ms){ if(!WR) return false; var ry=o.ry||0, cx=o.cx!==unde
   WCLIP[1].setFromNormalAndCoplanarPoint(new THREE.Vector3(-rx,0,-rz),C.clone().add(new THREE.Vector3(rx*hw,0,rz*hw)));
   WCLIP[2].setFromNormalAndCoplanarPoint(new THREE.Vector3(0,1,0),C.clone().add(new THREE.Vector3(0,-hh,0)));
   WCLIP[3].setFromNormalAndCoplanarPoint(new THREE.Vector3(0,-1,0),C.clone().add(new THREE.Vector3(0,hh,0)));
-  var sc=Math.min(1.7,Math.max(1.05,o.h*1.6)), back=.45; WR.scale.setScalar(sc); WR.position.set(cx-nx*back,cy-1.63*sc,cz-nz*back); WR.rotation.set(0,ry,0); WR.visible=true; var t0=performance.now();
+  var sc=Math.min(1.7,Math.max(1.05,o.h*1.6)), back=.2; WR.scale.setScalar(sc); WR.position.set(cx-nx*back,cy-1.63*sc,cz-nz*back); WR.rotation.set(0,ry,0); WR.visible=true; var t0=performance.now();
   WR.traverse(function(q){ if(q.isMesh) [].concat(q.material).forEach(function(mt){ if(mt.emissive) mt.emissive.setHex(0x9aa4b4); }); });
-  (function drift(){ if(!WR.visible) return; var t=(performance.now()-t0)/ms; if(t>=1){ WR.visible=false; return; } var b=back-.4*Math.min(1,t*4); WR.position.x=cx-nx*b; WR.position.z=cz-nz*b; WR.position.y=cy-1.63*sc+Math.sin(t*40)*.006; requestAnimationFrame(drift); })();
+  (function drift(){ if(!WR.visible) return; var t=(performance.now()-t0)/ms; if(t>=1){ WR.visible=false; return; } requestAnimationFrame(drift); })();
   return true; }
 function setGhostFace(v){ ghostFace.material.map=faceTex[v]; ghostFace.material.needsUpdate=true; }
 
@@ -2038,8 +2038,7 @@ function hideIn(obj){ var b=obj&&obj.userData.bank; if(!b) return; var by=b.yaw!
   say(TOUCH?'Estás escondido. Para salir, tocá Salir.':'Estás escondido en el casillero. Para salir, hacé clic.'); if(hunt&&hunt.z&&ZC&&ZC.follow) huntPass(); }
 function unhide(){ if(!S.hidden) return; var h=S.hidden; S.hidden=null; $('vents').hidden=true; S.px+=h.ox||0; S.pz+=h.oz!==undefined?h.oz:(S.pz<0?.75:-.75); snd.creak(); }
 function glassSound(x,z){ var pan=Math.max(-1,Math.min(1,sideOf(x,z)*.7)); snd.thud(1,pan); setTimeout(function(){ snd.thud(.8,pan); },110); play('grito',1,pan,{rate:.62}); play('grunido',.8,pan,{rate:.8}); vibrate(); }
-function windowScare(wn){ glassSound(wn.x,wn.z); flashBoost=1.6; shakeT=.35; winCd=25; if(!glassWraith(wn,S.mode==='fuerte'?1400:900)) return;
-  setTimeout(function(){ if(S.mode==='fuerte'&&Math.random()<.3&&!busy) screamer2D(); },S.mode==='fuerte'?1450:950); }
+function windowScare(wn){ var pan=Math.max(-1,Math.min(1,sideOf(wn.x,wn.z)*.7)); snd.scream(1.05); play('grito',1,pan); vibrate(); flashBoost=1.2; winCd=25; glassWraith(wn,S.mode==='fuerte'?1300:900); }
 function mirrorScare(mr){ mr=mr||W.mirrors[0]; glassSound(mr.x,mr.z); flashBoost=1.4; shakeT=.3; mirrorCd=25; if(!glassWraith(mr,S.mode==='fuerte'?1300:850)) return;
   setTimeout(function(){ if(S.mode==='fuerte'&&Math.random()<.35&&!busy) screamer2D(); },S.mode==='fuerte'?1350:900); }
 function startFinal(){ musicStart(1); S.flags.finalArmed=false; hunt=null; finalRun={t:20}; var sx=Math.max(.8,S.px-4.5); zShow(sx,0,'run'); zombie.cur.timeScale=.7; snd.growl(-.6); snd.scream(.9);
