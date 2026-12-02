@@ -19,7 +19,7 @@
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,var(--bg1),var(--bg2) 75%);
   color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;overscroll-behavior:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+canvas{cursor:crosshair;position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;gap:6px;align-items:stretch;
   padding:calc(8px + env(safe-area-inset-top)) 10px 0;pointer-events:none}
 #hud .it{flex:1;background:var(--glass);border:1px solid #ffffff30;border-radius:14px;padding:6px 8px;text-align:center;
@@ -64,6 +64,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
     <h1>🪙 Lluvia de Monedas</h1>
     <p>Simulador de máquina de monedas en 3D.</p>
     <p>Tocá la pantalla para tirar monedas. La plataforma las empuja: <b>las que se caen por el borde son tuyas</b>.</p>
+    <p class="pc">En la compu: movés el mouse y hacés clic (o flechas y barra espaciadora).</p>
     <p>Las <b>plateadas</b> valen 2, las <b>doradas</b> 5 y la <b>gigante</b> 10. ¡Hacé combos y provocá lluvias de monedas!</p>
     <button class="btn" id="bJugar">▶ Jugar</button>
   </div>
@@ -102,7 +103,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-const TARGET = new THREE.Vector3(0, 0, 1.2);
+const TARGET = new THREE.Vector3(0, 0, 0.1);
 const DIR = new THREE.Vector3(0, 1, 0.62).normalize();
 
 function ajustar(){
@@ -111,8 +112,8 @@ function ajustar(){
   camera.aspect = w/h;
   const tanV = Math.tan(camera.fov*Math.PI/360);
   const dW = 5.6/(tanV*camera.aspect);
-  const dH = 7.6/tanV;
-  const d = Math.max(Math.min(dW, 60), 12);
+  const dH = 8.4/tanV;
+  const d = Math.max(Math.min(dW, 60), dH, 12);
   camera.position.copy(TARGET).addScaledVector(DIR, Math.max(d, 0));
   camera.lookAt(TARGET);
   camera.updateProjectionMatrix();
@@ -212,9 +213,11 @@ piso2.position.set(0, -3.3, 0); scene.add(piso2);
 
 // mira
 const mira = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 8, 32), new THREE.MeshBasicMaterial({color:0x55f0ff}));
-mira.rotation.x = Math.PI/2; mira.position.set(0, 0.06, Z_TIRO); scene.add(mira);
-const rayo = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 6, 6), new THREE.MeshBasicMaterial({color:0x55f0ff, transparent:true, opacity:.35}));
-rayo.position.set(0, 3, Z_TIRO); scene.add(rayo);
+mira.rotation.x = Math.PI/2; mira.position.set(0, PUSH_Y+0.12, Z_TIRO); mira.scale.setScalar(1.15); scene.add(mira);
+const fantasma = new THREE.Mesh(geos.bronce, new THREE.MeshBasicMaterial({color:0x7cf7ff, transparent:true, opacity:.75}));
+fantasma.position.set(0, 2.6, Z_TIRO); fantasma.rotation.x = 0.5; scene.add(fantasma);
+const rayo = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6), new THREE.MeshBasicMaterial({color:0x55f0ff, transparent:true, opacity:.5}));
+rayo.position.set(0, 1.5, Z_TIRO); scene.add(rayo);
 
 /* ======== Monedas ======== */
 function nuevaMoneda(tipo, x, z, y, estado){
@@ -390,7 +393,7 @@ function paso(dt){
   for(const c of coins) c.m.position.set(c.x, c.y, c.z);
 
   // mira
-  mira.position.x = aimX; rayo.position.x = aimX;
+  mira.position.x = aimX; rayo.position.x = aimX; fantasma.position.x = aimX; fantasma.rotation.y += dt*2;
 }
 
 let tPrev = 0;
@@ -418,6 +421,12 @@ canvas.addEventListener('pointerdown', e=>{
 canvas.addEventListener('pointermove', e=>{ apuntar(e); });
 for(const ev of ['pointerup','pointercancel','pointerleave']) canvas.addEventListener(ev, ()=>clearInterval(rep));
 document.addEventListener('visibilitychange', ()=>clearInterval(rep));
+
+addEventListener('keydown', e=>{
+  if(e.key==='ArrowLeft') aimX = Math.max(-MURO+0.55, aimX-0.35);
+  else if(e.key==='ArrowRight') aimX = Math.min(MURO-0.55, aimX+0.35);
+  else if(e.key===' ' || e.key==='Enter'){ e.preventDefault(); tiroJugador(); }
+});
 
 $('bSon').onclick = ()=>{ sonido = !sonido; try{ localStorage.setItem('monedas_son', sonido?'1':'0'); }catch(e){} pintarSon(); if(sonido) sCombo(); };
 $('bRei').onclick = ()=>{
