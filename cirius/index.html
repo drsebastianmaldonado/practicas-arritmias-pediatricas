@@ -920,7 +920,6 @@ function newGame(){
     microscopio:{task:'calibrar',title:'El microscopio',intro:'El microscopio está desenfocado. Apretá «¡Ahora!» cuando la aguja esté en la zona verde. Hacelo 3 veces para enfocarlo.',q:'Enfocá el microscopio'},
     lamina:{task:'pulso',title:'El monitor cardíaco',intro:'Al lado de la lámina hay un monitor cardíaco viejo que se prende solo. Contá cuántos latidos hay en 10 segundos.',q:'Tomá el pulso'},
     bombo:{task:'simon',title:'Los tambores',intro:'Los tambores se iluminan y suenan solos. Mirá el orden y repetilo tocándolos. Son tres rondas.',q:'Repetí el ritmo'},
-    mapa:{task:'deslizar',title:'El mapa roto',intro:'El mapa se cayó y quedó cortado en pedazos. Deslizá las piezas hasta ordenarlas del 1 al 8, con el hueco abajo a la derecha.',q:'Armá el mapa'},
     notaBib:{task:'memoria',title:'El fichero de la biblioteca',intro:'Al lado de la vela hay un fichero con tarjetas dadas vuelta. Encontrá todos los pares de dibujos iguales.',q:'Encontrá los pares'},
     balanza:{task:'balanza',title:'La balanza',intro:'En un platillo de la balanza hay un frasco con un número escrito. Poné pesas en el otro platillo hasta que quede justo equilibrada.',q:'Equilibrá la balanza'},
     mochila:{task:'laberinto',title:'El cuaderno de la mochila',intro:'En la mochila hay un cuaderno con un laberinto dibujado. Llevá el punto rojo hasta la salida verde.',q:'Resolvé el laberinto'},
@@ -1804,6 +1803,7 @@ function applyGame(){
   if(S.hidden){ S.px=S.hidden.px; S.pz=S.hidden.pz; S.hidden=null; }
   enc=null; if(GIANT&&!S.chase) GIANT.root.visible=false; if(zombie) zombie.dead=false; tchReset(false); sta={cd:4,on:false,chk:0,watched:false,los:false,away:0,scr:0}; if(STA) STA.root.visible=false;
   if(!S.G.items.d_compu) migrateSouth();
+  Object.keys(S.G.items).forEach(function(k){ var it=S.G.items[k]; if(it.kind==='task'&&it.task==='deslizar'&&!S.solved[k]){ var q=bankQ('geo',{}); it.kind=q.kind; it.q=q.q; it.opts=q.opts; it.answer=q.answer; it.n=q.n; it.cat=q.cat; it.task=null; it.title='El mapa'; it.intro='Pegado al mapa hay un papel:'; } });
   if(!S.G.items.cajaluz){ S.G.items.cajaluz=cajaluzItem(); ITEMS.cajaluz=S.G.items.cajaluz; }
   if(S.flags.clockSeen&&S.solved.cajaluz&&!S.solved.salida) S.flags.finalArmed=true;
   ['aula','bib','lab','enf','mus','com','gim','dir'].forEach(function(k){ var unlocked=k==='aula'||S.solved['d_'+k], inside=S.rs&&S.rs.room===k&&S.rs.closed&&!S.rs.open&&!roomDone(k)&&!S.cleared[k]; setDoor(k,!!S.cleared[k]||(unlocked&&!inside),true); });
