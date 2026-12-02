@@ -20,13 +20,13 @@
 html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,var(--bg1),var(--bg2) 75%);
   color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;overscroll-behavior:none}
 canvas{cursor:crosshair;position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;gap:6px;align-items:stretch;
+#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;gap:5px;align-items:stretch;
   padding:calc(8px + env(safe-area-inset-top)) 10px 0;pointer-events:none}
 #hud .it{flex:1;background:var(--glass);border:1px solid #ffffff30;border-radius:14px;padding:6px 8px;text-align:center;
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);min-width:0}
 #hud .it b{display:block;font-size:22px;color:var(--gold);line-height:1.1}
 #hud .it span{font-size:11px;opacity:.85;text-transform:uppercase;letter-spacing:.05em}
-#hud button{pointer-events:auto;flex:0 0 auto;width:44px;background:var(--glass);border:1px solid #ffffff30;border-radius:14px;
+#hud button{pointer-events:auto;flex:0 0 auto;width:40px;background:var(--glass);border:1px solid #ffffff30;border-radius:14px;
   color:#fff;font-size:18px;cursor:pointer}
 #pie{position:fixed;left:0;right:0;bottom:0;z-index:5;text-align:center;padding:0 12px calc(14px + env(safe-area-inset-bottom));
   pointer-events:none;font-size:14px;text-shadow:0 1px 3px #000a}
@@ -44,6 +44,32 @@ canvas{cursor:crosshair;position:fixed;inset:0;width:100%;height:100%;display:bl
 .btn{display:block;width:100%;margin-top:16px;border:0;border-radius:16px;padding:16px;font-size:19px;font-weight:800;
   background:linear-gradient(#ffe066,#ffb300);color:#3a2100;box-shadow:0 5px 0 #b37a00;cursor:pointer}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b37a00}
+#hud #bTienda{position:relative}
+#hud #bTienda i{position:absolute;top:-5px;right:-5px;background:#ff3860;border-radius:50%;width:17px;height:17px;font-size:11px;font-style:normal;line-height:17px;font-weight:800;animation:lat 1s infinite}
+#sel{position:fixed;left:0;right:0;bottom:calc(50px + env(safe-area-inset-bottom));z-index:5;display:flex;gap:8px;justify-content:center;padding:0 10px;pointer-events:none;flex-wrap:wrap}
+.chip{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:0;background:#2a1250cc;border:2px solid #ffffff30;border-radius:14px;padding:3px 7px;color:#fff;font:inherit;font-size:12px;min-width:54px;cursor:pointer}
+.chip img{width:38px;height:38px}
+.chip.on{border-color:var(--gold);background:#ffd23f40}
+.chip.no{opacity:.5}
+#tienda{position:fixed;inset:0;z-index:12;background:#12062acc;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#tienda .box{background:linear-gradient(#35176e,#1d0b40);width:100%;max-width:520px;max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;
+  padding:16px 14px calc(18px + env(safe-area-inset-bottom));border:1px solid #ffffff30}
+@media (min-width:600px){#tienda{align-items:center}#tienda .box{border-radius:22px}}
+.vend{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.vend .av{font-size:58px;line-height:1;animation:flota 2.4s ease-in-out infinite}
+.vend .bub{flex:1;background:#fff;color:#2a1250;border-radius:14px;padding:9px 12px;font-size:14px;position:relative;line-height:1.35}
+.vend .bub:before{content:'';position:absolute;left:-8px;top:20px;border:8px solid transparent;border-right-color:#fff;border-left:0}
+.tit2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.8;margin:14px 0 6px}
+.tit2 b{color:var(--gold);font-size:15px}
+.item{display:flex;align-items:center;gap:10px;background:#ffffff14;border:1px solid #ffffff22;border-radius:14px;padding:8px 10px;margin-bottom:8px}
+.item img,.item .ic{width:54px;height:54px;flex:0 0 54px;font-size:36px;display:flex;align-items:center;justify-content:center}
+.item .tx{flex:1;font-size:13px;line-height:1.3;min-width:0}
+.item .tx b{display:block;font-size:15px;margin-bottom:1px}
+.item button{border:0;border-radius:11px;padding:10px 12px;font:inherit;font-weight:800;min-width:78px;cursor:pointer;background:linear-gradient(#ffe066,#ffb300);color:#3a2100}
+.item button.own{background:#3aa76d;color:#fff}
+.item button:disabled{background:#ffffff26;color:#ffffff80;cursor:default}
+@keyframes flota{50%{transform:translateY(-5px) rotate(3deg)}}
+@keyframes lat{50%{transform:scale(1.2)}}
 @keyframes ban{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.05)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
 @keyframes pop{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-60px}}
 </style>
@@ -54,17 +80,21 @@ canvas{cursor:crosshair;position:fixed;inset:0;width:100%;height:100%;display:bl
   <div class="it"><span>🪙 Monedas</span><b id="bal">0</b></div>
   <div class="it"><span>🏆 Ganadas</span><b id="col">0</b></div>
   <div class="it"><span>⭐ Récord</span><b id="rec">0</b></div>
+  <button id="bTienda" aria-label="Tienda">🛒<i id="bdg" hidden>!</i></button>
   <button id="bSon" aria-label="Sonido">🔊</button>
   <button id="bRei" aria-label="Reiniciar">⟳</button>
 </div>
+<div id="sel"></div>
 <div id="pie">Tocá para tirar una moneda<small id="gratis"></small></div>
 <div id="banner"></div>
+<div id="tienda" hidden><div class="box" id="tiendaBody"></div></div>
 <div id="inicio">
   <div class="box">
     <h1>🪙 Lluvia de Monedas</h1>
     <p>Simulador de máquina de monedas en 3D.</p>
     <p>Tocá la pantalla para tirar monedas. La plataforma las empuja: <b>las que se caen por el borde son tuyas</b>.</p>
     <p class="pc">En la compu: movés el mouse y hacés clic (o flechas y barra espaciadora).</p>
+    <p>🛒 En la <b>tienda</b>, Don Doblón te vende monedas especiales (bomba, suerte, gigante…) y mejoras.</p>
     <p>Las <b>plateadas</b> valen 2, las <b>doradas</b> 5 y la <b>gigante</b> 10. ¡Hacé combos y provocá lluvias de monedas!</p>
     <button class="btn" id="bJugar">▶ Jugar</button>
   </div>
@@ -85,13 +115,41 @@ const TIPOS = {
   bronce:  {r:.46, val:1,  base:'#d28b4a', borde:'#8b5527', emi:0x000000},
   plata:   {r:.46, val:2,  base:'#e3e9f0', borde:'#8793a3', emi:0x223344},
   oro:     {r:.46, val:5,  base:'#ffd23f', borde:'#b8860b', emi:0x553300},
-  gigante: {r:.80, val:10, base:'#ffbf1f', borde:'#a86f00', emi:0x663300}
+  gigante: {r:.80, val:10, base:'#ffbf1f', borde:'#a86f00', emi:0x663300},
+  suerte:  {r:.46, val:1,  base:'#58d68d', borde:'#1f8a4c', emi:0x113322, sim:'🍀'},
+  bomba:   {r:.46, val:1,  base:'#3b3b46', borde:'#ff7a1a', emi:0x331100, sim:'💥'}
 };
+const TIRO = {bronce:1, plata:1, oro:2, bomba:3, suerte:3, gigante:4};   // lo que cuesta tirar cada una
+const VEND = {
+  plata:  {n:'Moneda de plata',    d:'Vale 2 al caer. Tirarla cuesta 1.', precio:40},
+  oro:    {n:'Moneda de oro',      d:'Vale 5 al caer. Tirarla cuesta 2.', precio:150},
+  bomba:  {n:'Moneda bomba',       d:'Explota al caer y manda las monedas de alrededor hacia el borde. Tirarla cuesta 3.', precio:200},
+  suerte: {n:'Moneda de la suerte',d:'Vale 1, 2, 3, 5, 10… ¡o hasta 25! Tirarla cuesta 3.', precio:250},
+  gigante:{n:'Moneda gigante',     d:'Enorme: empuja un montón y vale 10. Tirarla cuesta 4.', precio:400}
+};
+const MEJ = [
+  {id:'alcancia', ic:'🐷', n:'Alcancía',         precios:[80,220],  efectos:['Moneda gratis cada 5 s','Moneda gratis cada 3 s']},
+  {id:'turbo',    ic:'⚡', n:'Plataforma turbo', precios:[120,300], efectos:['La plataforma empuja un 30% más rápido','La plataforma empuja un 60% más rápido']}
+];
+const GRATIS_T = [8,5,3], VEL = [1,1.3,1.6];
+const LLUVIA_PRECIO = 40;
+const FRASES = ['¡Pasá, pasá! Tengo monedas que no vas a encontrar en ningún otro lado.','¡Llevá algo, que las monedas no se tiran solas!','Esta de la suerte… dicen que una vez tocó 25.','¡Cuidado con la bomba! Hace un lío lindo.','Buen día, campeón. ¿Qué te muestro?'];
 
 /* ======== Estado ======== */
 let balance = 25, ganadas = 0, record = 0, sonido = true;
 let coins = [], tiempoPush = 0, gratisT = 8, comboN = 0, comboT = 0, proxLluvia = 40;
 let aimX = 0, jugando = false, lluviaCola = [], lluvias = 0;
+let sel = 'bronce', tiendaAbierta = false;
+const unl = {bronce:true}, ups = {alcancia:0, turbo:0}, prev = {}, fx = [];
+const KEY = 'monedas_save_v1';
+function cargarJuego(){
+  try{
+    const g = JSON.parse(localStorage.getItem(KEY)||'null');
+    if(g){ if(g.bal>=0) balance = g.bal; ganadas = g.gan||0; Object.assign(unl, g.unl||{}); Object.assign(ups, g.ups||{}); if(unl[g.sel]) sel = g.sel; }
+  }catch(e){}
+  proxLluvia = 40; lluvias = 0; while(proxLluvia <= ganadas) proxLluvia += 60 + 20*(++lluvias);
+}
+function guardarJuego(){ try{ localStorage.setItem(KEY, JSON.stringify({bal:balance, gan:ganadas, unl, ups, sel})); }catch(e){} }
 try{ record = +localStorage.getItem('monedas_rec')||0; sonido = localStorage.getItem('monedas_son')!=='0'; }catch(e){}
 
 /* ======== Three ======== */
@@ -140,10 +198,14 @@ function texCara(t){
   g.fillStyle = grad; g.fillRect(0,0,256,256);
   g.lineWidth = 10; g.strokeStyle = t.borde; g.beginPath(); g.arc(128,128,112,0,7); g.stroke();
   g.lineWidth = 3; g.strokeStyle = '#ffffff88'; g.beginPath(); g.arc(128,128,96,0,7); g.stroke();
-  // estrella
-  g.fillStyle = t.borde; g.beginPath();
-  for(let i=0;i<10;i++){ const a = -Math.PI/2 + i*Math.PI/5, rr = i%2 ? 24 : 58; g.lineTo(128+Math.cos(a)*rr, 132+Math.sin(a)*rr); }
-  g.closePath(); g.fill();
+  if(t.sim){
+    g.font = '110px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(t.sim, 128, 138);
+  }else{
+    g.fillStyle = t.borde; g.beginPath();
+    for(let i=0;i<10;i++){ const a = -Math.PI/2 + i*Math.PI/5, rr = i%2 ? 24 : 58; g.lineTo(128+Math.cos(a)*rr, 132+Math.sin(a)*rr); }
+    g.closePath(); g.fill();
+  }
   g.fillStyle = '#ffffff55'; g.beginPath(); g.arc(100,70,10,0,7); g.fill();
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; return tx;
 }
@@ -298,7 +360,22 @@ const sCombo = ()=>{ tono(660,.1,'triangle',.07); tono(880,.1,'triangle',.07,.09
 
 /* ======== Interfaz ======== */
 const $ = id => document.getElementById(id);
-function hud(){ $('bal').textContent = balance; $('col').textContent = ganadas; $('rec').textContent = record; }
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+function hayCompra(){
+  for(const k in VEND) if(!unl[k] && balance >= VEND[k].precio) return true;
+  for(const m of MEJ){ const l = ups[m.id]; if(l < m.precios.length && balance >= m.precios[l]) return true; }
+  return false;
+}
+let chipsH = '';
+function pintarChips(){
+  let h = '';
+  for(const k in TIRO) if(unl[k]) h += '<button class="chip'+(sel===k?' on':'')+(balance<TIRO[k]?' no':'')+'" data-sel="'+k+'">'+(prev[k]?'<img src="'+prev[k]+'" alt="">':'🪙')+'<span>−'+TIRO[k]+'</span></button>';
+  if(h !== chipsH){ chipsH = h; $('sel').innerHTML = h; }
+}
+function hud(){
+  $('bal').textContent = balance; $('col').textContent = ganadas; $('rec').textContent = record;
+  $('bdg').hidden = !hayCompra(); pintarChips(); guardarJuego();
+}
 let banT = 0;
 function banner(txt){
   const b = $('banner'); b.textContent = txt; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
@@ -316,13 +393,35 @@ function pintarSon(){ $('bSon').textContent = sonido ? '🔊' : '🔇'; }
 function tirar(x, tipo){
   if(mesaN() >= MAX_MESA) return false;
   const c = nuevaMoneda(tipo||'bronce', x, Z_TIRO, 5.5, 'drop');
-  c.vy = 0; c.spin = (Math.random()-.5)*10; return true;
+  c.vy = 0; c.spin = (Math.random()-.5)*10;
+  if(tipo==='suerte') c.val = pick([1,1,2,2,3,5,5,10,25]);
+  if(tipo==='bomba') c.bomba = true;
+  return true;
 }
 function tiroJugador(){
-  if(!jugando) return;
-  if(balance <= 0){ banner('Sin monedas… esperá la gratis'); return; }
-  if(tirar(aimX, 'bronce')){ balance--; sTiro(); hud(); }
+  if(!jugando || tiendaAbierta) return;
+  const costo = TIRO[sel];
+  if(balance < costo){ banner(balance<=0 ? 'Sin monedas… esperá la gratis' : 'Te faltan monedas para esa moneda'); return; }
+  if(tirar(aimX, sel)){ balance -= costo; sTiro(); hud(); }
   else banner('¡La mesa está llena!');
+}
+function actualizarFantasma(){ fantasma.geometry = geos[sel]; }
+
+function anillo(x, z){
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.6, 32), new THREE.MeshBasicMaterial({color:0xffa500, transparent:true, opacity:.9, side:THREE.DoubleSide}));
+  m.rotation.x = -Math.PI/2; m.position.set(x, 0.3, z); scene.add(m); fx.push({m, t:0});
+}
+function explotar(c){
+  const R = 2.7;
+  c.m.scale.set(1,1,1); c.bomba = false; c.fuse = 0; c.val = 1;
+  for(const o of coins){
+    if(o===c || o.st!=='rest') continue;
+    const dx = o.x-c.x, dz = o.z-c.z, d = Math.hypot(dx, dz);
+    if(d > R) continue;
+    const f = (R-d)/R, nx = d>1e-3 ? dx/d : 0, nz = d>1e-3 ? dz/d : 1;
+    o.x += nx*f*1.0; o.z += nz*f*0.7 + f*1.6;
+  }
+  anillo(c.x, c.z); popEn(c.x, 0.8, c.z, '💥'); tono(110,.35,'sawtooth',.09); tono(70,.4,'square',.08,.05);
 }
 
 function cobrar(c){
@@ -330,6 +429,7 @@ function cobrar(c){
   if(ganadas > record){ record = ganadas; try{ localStorage.setItem('monedas_rec', record); }catch(e){} }
   sCobro(c.val);
   popEn(c.x, 0.5, c.z, '+'+c.val+(c.val>=5?' ⭐':''));
+  if(c.tipo==='suerte' && c.val>=10) banner('🍀 ¡Suerte! +'+c.val);
   if(c.tipo==='gigante') banner('🌟 ¡MONEDA GIGANTE! +10');
   // combo
   comboN++; comboT = 1.3;
@@ -345,7 +445,7 @@ function cobrar(c){
 }
 
 function paso(dt){
-  tiempoPush += dt;
+  tiempoPush += dt*VEL[ups.turbo];
   const zf = frentePush();
   pusher.position.set(0, PUSH_Y/2, zf - 1.5);
   pushTop.position.set(0, PUSH_Y+0.02, zf - 0.1);
@@ -353,8 +453,9 @@ function paso(dt){
 
   // monedas gratis
   gratisT -= dt;
-  if(gratisT <= 0){ gratisT = 8; if(balance < 10){ balance++; hud(); popEn(0, 1, Z_TIRO+2, '+1 gratis'); } }
-  $('gratis').textContent = balance < 10 ? 'Próxima moneda gratis en '+Math.ceil(gratisT)+' s' : '';
+  const tope = 10 + 5*ups.alcancia;
+  if(gratisT <= 0){ gratisT = GRATIS_T[ups.alcancia]; if(balance < tope){ balance++; hud(); popEn(0, 1, Z_TIRO+2, '+1 gratis'); } }
+  $('gratis').textContent = balance < tope ? 'Próxima moneda gratis en '+Math.ceil(gratisT)+' s' : '';
   if(comboT > 0){ comboT -= dt; if(comboT <= 0) comboN = 0; }
 
   // lluvia programada
@@ -374,11 +475,19 @@ function paso(dt){
     if(c.st==='drop'){
       c.vy -= 30*dt; c.y += c.vy*dt;
       c.m.rotation.x += c.spin*dt;
-      if(c.y <= REST_Y){ c.y = REST_Y; c.st = 'rest'; c.m.rotation.x = 0; c.m.rotation.z = 0; sCae(); }
+      if(c.y <= REST_Y){ c.y = REST_Y; c.st = 'rest'; c.m.rotation.x = 0; c.m.rotation.z = 0; sCae(); if(c.bomba) c.fuse = 0.9; }
     }else if(c.st==='off'){
       c.vy -= 26*dt; c.y += c.vy*dt; c.z += c.vz*dt; c.m.rotation.x += c.spin*dt;
       if(c.y < -2.65){ c.st = 'fin'; }
     }
+  }
+  // bombas y efectos
+  for(const c of coins){
+    if(c.fuse > 0 && c.st==='rest'){ c.fuse -= dt; const k = 1 + 0.14*Math.sin(c.fuse*32); c.m.scale.set(k, 1, k); if(c.fuse <= 0) explotar(c); }
+  }
+  for(let i=fx.length-1;i>=0;i--){
+    const e = fx[i]; e.t += dt; e.m.scale.setScalar(1 + e.t*6); e.m.material.opacity = Math.max(0, .9 - e.t*2.2);
+    if(e.t > .45){ scene.remove(e.m); e.m.geometry.dispose(); e.m.material.dispose(); fx.splice(i,1); }
   }
   // empuje + choques
   for(const c of coins) if(c.st==='rest' && c.z-c.r < zf) c.z = zf+c.r;
@@ -399,11 +508,75 @@ function paso(dt){
 let tPrev = 0;
 function bucle(now){
   const dt = Math.min(0.05, (now-tPrev)/1000 || 0.016); tPrev = now;
-  if(jugando) paso(dt);
-  else { tiempoPush += dt; pusher.position.set(0, PUSH_Y/2, frentePush()-1.5); pushTop.position.set(0, PUSH_Y+0.02, frentePush()-0.1); }
+  if(jugando && !tiendaAbierta) paso(dt);
+  else if(!jugando){ tiempoPush += dt; pusher.position.set(0, PUSH_Y/2, frentePush()-1.5); pushTop.position.set(0, PUSH_Y+0.02, frentePush()-0.1); }
   renderer.render(scene, camera);
   requestAnimationFrame(bucle);
 }
+
+/* ======== Tienda ======== */
+function hacerPrevias(){
+  try{
+    const r2 = new THREE.WebGLRenderer({alpha:true, antialias:true, preserveDrawingBuffer:true});
+    r2.setPixelRatio(1); r2.setSize(128, 128, false); r2.outputColorSpace = THREE.SRGBColorSpace;
+    const sc = new THREE.Scene();
+    sc.add(new THREE.HemisphereLight(0xffffff, 0x6a3fb0, 1.4));
+    const dl = new THREE.DirectionalLight(0xffffff, 1.8); dl.position.set(-2, 4, 3); sc.add(dl);
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20); cam.position.set(0, 0.6, 2.7); cam.lookAt(0, 0, 0);
+    for(const k in TIPOS){
+      const m = new THREE.Mesh(geos[k], mats[k]); m.rotation.set(1.2, 0, 0.35); m.scale.setScalar((k==='gigante'?0.72:0.5)/TIPOS[k].r); sc.add(m);
+      r2.render(sc, cam); prev[k] = r2.domElement.toDataURL('image/png'); sc.remove(m);
+    }
+    r2.dispose(); r2.forceContextLoss();
+  }catch(e){}
+}
+function pintarTienda(frase){
+  const ic = k => prev[k] ? '<img src="'+prev[k]+'" alt="">' : '<span class="ic">🪙</span>';
+  let h = '<div class="vend"><div class="av">🧙‍♂️</div><div class="bub"><b>Don Doblón</b><br>'+(frase||pick(FRASES))+'</div></div>';
+  h += '<div class="tit2">Tenés <b>🪙 '+balance+'</b></div><div class="tit2">Monedas especiales</div>';
+  for(const k in VEND){
+    const v = VEND[k], tiene = unl[k];
+    h += '<div class="item">'+ic(k)+'<div class="tx"><b>'+v.n+'</b>'+v.d+'</div>'+
+      (tiene ? '<button class="own" data-usar="'+k+'">'+(sel===k?'Elegida ✔':'Usar')+'</button>'
+             : '<button data-buy="'+k+'"'+(balance<v.precio?' disabled':'')+'>🪙 '+v.precio+'</button>')+'</div>';
+  }
+  h += '<div class="tit2">Mejoras</div>';
+  for(const m of MEJ){
+    const l = ups[m.id], tope = l >= m.precios.length;
+    h += '<div class="item"><span class="ic">'+m.ic+'</span><div class="tx"><b>'+m.n+' · nivel '+l+'/'+m.precios.length+'</b>'+(tope?'¡Al máximo!':m.efectos[l])+'</div>'+
+      (tope ? '<button class="own" disabled>Listo ✔</button>' : '<button data-mej="'+m.id+'"'+(balance<m.precios[l]?' disabled':'')+'>🪙 '+m.precios[l]+'</button>')+'</div>';
+  }
+  h += '<div class="tit2">Otras cosas</div><div class="item"><span class="ic">🌧️</span><div class="tx"><b>Lluvia de monedas</b>Hace llover 10 monedas sobre la mesa apenas cerrás la tienda.</div><button data-lluvia="1"'+(balance<LLUVIA_PRECIO?' disabled':'')+'>🪙 '+LLUVIA_PRECIO+'</button></div>';
+  h += '<button class="btn" id="bCerrarT">Seguir jugando</button>';
+  const body = $('tiendaBody'), y = body.scrollTop;
+  body.innerHTML = h; body.scrollTop = y;
+}
+function abrirTienda(){
+  if(!jugando || tiendaAbierta) return;
+  clearInterval(rep); tiendaAbierta = true; $('tienda').hidden = false; pintarTienda(); sCombo();
+}
+function cerrarTienda(){ tiendaAbierta = false; $('tienda').hidden = true; hud(); }
+$('bTienda').onclick = abrirTienda;
+$('tiendaBody').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b || b.disabled) return;
+  if(b.id === 'bCerrarT'){ cerrarTienda(); return; }
+  if(b.dataset.buy){
+    const k = b.dataset.buy, v = VEND[k]; if(unl[k] || balance < v.precio) return;
+    balance -= v.precio; unl[k] = true; sel = k; actualizarFantasma(); sCobro(5); hud(); pintarTienda('¡Excelente elección! La '+v.n.toLowerCase().replace('moneda ','')+' ya es tuya.');
+  }else if(b.dataset.usar){
+    sel = b.dataset.usar; actualizarFantasma(); sCombo(); hud(); pintarTienda('¡Buena esa! Ya la tenés lista para tirar.');
+  }else if(b.dataset.mej){
+    const m = MEJ.filter(x=>x.id===b.dataset.mej)[0], l = ups[m.id]; if(l >= m.precios.length || balance < m.precios[l]) return;
+    balance -= m.precios[l]; ups[m.id]++; sCobro(5); hud(); pintarTienda('¡Eso se nota! '+m.n+' mejorada.');
+  }else if(b.dataset.lluvia){
+    if(balance < LLUVIA_PRECIO) return;
+    balance -= LLUVIA_PRECIO; for(let i=0;i<10;i++) lluviaCola.push(i*0.16); sCombo(); hud(); pintarTienda('¡Que llueva! Cerrá la tienda y mirá.');
+  }
+});
+$('sel').addEventListener('click', e=>{
+  const b = e.target.closest('[data-sel]'); if(!b) return;
+  sel = b.dataset.sel; actualizarFantasma(); sTiro(); hud();
+});
 
 /* ======== Entrada ======== */
 const raycaster = new THREE.Raycaster(), plano = new THREE.Plane(new THREE.Vector3(0,1,0), 0), pt = new THREE.Vector3(), ndc = new THREE.Vector2();
@@ -430,7 +603,7 @@ addEventListener('keydown', e=>{
 
 $('bSon').onclick = ()=>{ sonido = !sonido; try{ localStorage.setItem('monedas_son', sonido?'1':'0'); }catch(e){} pintarSon(); if(sonido) sCombo(); };
 $('bRei').onclick = ()=>{
-  if(!confirm('¿Empezar de nuevo? Se reinicia la mesa y tus monedas (el récord se guarda).')) return;
+  if(!confirm('¿Empezar de nuevo? Se reinicia la mesa y tus monedas (las compras de la tienda y el récord se guardan).')) return;
   for(const c of coins) scene.remove(c.m);
   coins = []; balance = 25; ganadas = 0; proxLluvia = 40; lluvias = 0; lluviaCola = []; comboN = 0;
   sembrar(); hud();
@@ -438,9 +611,9 @@ $('bRei').onclick = ()=>{
 $('bJugar').onclick = ()=>{ $('inicio').hidden = true; jugando = true; sCombo(); };
 
 /* ======== Arranque ======== */
-ajustar(); pintarSon(); sembrar(); hud();
+cargarJuego(); ajustar(); pintarSon(); sembrar(); hacerPrevias(); actualizarFantasma(); hud();
 requestAnimationFrame(bucle);
-window.__monedas = { get coins(){return coins}, get balance(){return balance}, get ganadas(){return ganadas}, tirar, camera, set jugar(v){jugando=v} };
+window.__monedas = { get coins(){return coins}, set balance(v){balance=v;hud()}, get sel(){return sel}, get balance(){return balance}, get ganadas(){return ganadas}, tirar, camera, set jugar(v){jugando=v} };
 </script>
 </body>
 </html>
