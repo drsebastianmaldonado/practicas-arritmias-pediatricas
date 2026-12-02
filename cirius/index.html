@@ -254,6 +254,14 @@ h1,h2,h3{font-family:var(--f-display);font-weight:400;text-wrap:balance;margin:0
     </div>
   </div>
   <div>
+    <div class="eyebrow" style="margin-bottom:8px">Duración</div>
+    <div class="modes">
+      <button class="mode" id="lenFull" aria-pressed="true"><b>Completa</b><small>Todas las salas, 3 acertijos en cada una. Entre 1 y 2 horas.</small></button>
+      <button class="mode" id="lenQuick" aria-pressed="false"><b>Rápida</b><small>3 salas menos y 2 acertijos por sala. Menos de 1 hora.</small></button>
+    </div>
+    <p class="tip" style="margin-top:8px">La duración se aplica al empezar una partida nueva.</p>
+  </div>
+  <div>
     <div class="eyebrow" style="margin-bottom:8px">Gráficos</div>
     <div class="modes">
       <button class="mode" id="gfxLow" aria-pressed="false"><b>Livianos</b><small>Para celulares y tablets. Anda más rápido.</small></button>
@@ -966,6 +974,7 @@ function newGame(){
   return G;
 }
 function hintFor(it){
+  if(it.kind==='free') return 'No hay que resolver nada: tocalo y la pista queda en la libreta.';
   if(it.kind==='task') return {cables:'Tocá un cable de la izquierda y después el del mismo color a la derecha.',orden:'Buscá primero el 1, después el 2… Si te equivocás, empieza de nuevo.',calibrar:'Esperá a que la aguja esté justo en el medio del verde y recién ahí apretá.',pulso:'Contá cada «bip» en voz baja. Se acepta una diferencia de uno.',simon:'Mirá con atención y repetí en el mismo orden. Cada ronda agrega un golpe.',basura:'Lo podrido va al tacho. Cuchara, tenedor y vaso van a la bandeja.',deslizar:'Primero armá la fila de arriba (1, 2, 3), después la del medio. El hueco es tu ayudante.',memoria:'Acordate de dónde viste cada dibujo. Destapá primero las tarjetas que nunca viste.',luces:'Tocar dos veces el mismo cuadradito lo deja como estaba. Si te trabás, tocá Empezar de nuevo.',balanza:'Las pesas que elijas tienen que sumar exactamente el número del frasco.',sudoku:'Buscá una fila, columna o cuadrado al que le falte un solo número.',laberinto:'Truco: seguí siempre la pared de un mismo lado (por ejemplo, la derecha) y vas a llegar.'}[it.task]||'Seguí las instrucciones.';
   if(it.hint) return it.hint;
   if(it.kind==='opts'){ var wrong=it.opts.filter(function(o){ return o!==it.answer; }); wrong=shuffle(wrong).slice(0,2); return 'No es «'+wrong[0]+'» ni «'+wrong[1]+'».'; }
@@ -1748,7 +1757,7 @@ function applyGame(){
   if(!S.G.items.cajaluz){ S.G.items.cajaluz=cajaluzItem(); ITEMS.cajaluz=S.G.items.cajaluz; }
   if(S.flags.clockSeen&&S.solved.cajaluz&&!S.solved.salida) S.flags.finalArmed=true;
   ['aula','bib','lab','enf','mus','com','gim','dir'].forEach(function(k){ var unlocked=k==='aula'||S.solved['d_'+k], inside=S.rs&&S.rs.room===k&&S.rs.closed&&!S.rs.open&&!roomDone(k)&&!S.cleared[k]; setDoor(k,!!S.cleared[k]||(unlocked&&!inside),true); });
-  setDoor('salida',!!S.solved.salida,true); NEWROOMS.forEach(function(r){ setDoor(r[0],true,true); }); setDoor('compu',!!S.solved.d_compu,true); setDoor('prof',!!S.solved.d_prof,true); if(W.llave){ if(S.flags.llaveOut) showLlave(false); else W.llave.visible=false; } if(!S.got) S.got={}; Object.keys(W.bonus).forEach(function(k){ W.bonus[k].visible=!S.got[k]; }); if(!S.pilaT) S.pilaT={}; if(S.bat===undefined){ S.bat=100; S.lampOn=true; } Object.keys(W.pilas).forEach(function(k){ W.pilas[k].visible=S.pilaT[k]===undefined; }); batShown=-1; $('lampBtn').classList.toggle('off',!S.lampOn); $('lampBtn').textContent=S.lampOn?'Linterna':'Linterna: apagada'; $('mapov').hidden=true;
+  setDoor('salida',!!S.solved.salida,true); NEWROOMS.forEach(function(r){ setDoor(r[0],true,true); }); setDoor('compu',!!S.solved.d_compu,true); if(S.quick) QROOMS.forEach(function(k){ setDoor(k,false,true); }); setDoor('prof',!!S.solved.d_prof,true); if(W.llave){ if(S.flags.llaveOut) showLlave(false); else W.llave.visible=false; } if(!S.got) S.got={}; Object.keys(W.bonus).forEach(function(k){ W.bonus[k].visible=!S.got[k]; }); if(!S.pilaT) S.pilaT={}; if(S.bat===undefined){ S.bat=100; S.lampOn=true; } Object.keys(W.pilas).forEach(function(k){ W.pilas[k].visible=S.pilaT[k]===undefined; }); batShown=-1; $('lampBtn').classList.toggle('off',!S.lampOn); $('lampBtn').textContent=S.lampOn?'Linterna':'Linterna: apagada'; $('mapov').hidden=true;
   W.spray.visible=false; if(S.sprayRoom&&!S.hasSpray&&!S.cleared[S.sprayRoom]) S.sprayRoom=null; $('sprayBtn').hidden=!S.hasSpray; renderLives();
   W.fallen.visible=!!S.seen.estante; W.torso.rotation.z=S.flags.bodyUp?-1.1:0; W.doll.position.set(53.9,0,-8.7); W.doll.rotation.y=-.45; doll.moves=0;
   W.ball.position.set(66,.12,12.5); ghost.visible=false; runner=null; glimpse=null; behind=null; ballAnim=null; lightsOff=false; W.mirrorFace.visible=false;
@@ -2158,11 +2167,11 @@ function drawMap(){ var c=$('mapc'), x=c.getContext('2d'), W2=c.width, H2=c.heig
   var tg=mapTarget(), pulse=.5+.5*Math.sin(performance.now()/260);
   x.fillStyle='#e8e1c9'; x.fillRect(0,0,W2,H2);
   ZRECTS.forEach(function(r){ var a=P(r[1],r[3]), b=P(r[2],r[4]), id=r[0], corr=(id==='pasillo'||id==='galO'||id==='galE'||id==='pasilloS'||id==='hall'), isT=tg&&tg.room===id;
-    x.fillStyle=id==='patio'?'#c9d3c0':(corr?'#d6cdb2':(S.cleared[id]?'#b7d3b0':(S.rs&&S.rs.room===id?'#e8c890':'#efe9d6'))); x.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);
+    x.fillStyle=id==='patio'?'#c9d3c0':(corr?'#d6cdb2':(S.quick&&QROOMS.indexOf(id)>=0?'#a8a498':S.cleared[id]?'#b7d3b0':(S.rs&&S.rs.room===id?'#e8c890':'#efe9d6'))); x.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);
     if(isT){ x.fillStyle='rgba(240,190,40,'+(.35+.4*pulse)+')'; x.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]); }
     x.strokeStyle=isT?'#c07a00':'#5a5040'; x.lineWidth=isT?5:2; x.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1]); });
   ZRECTS.forEach(function(r){ var a=P(r[1],r[3]), b=P(r[2],r[4]), id=r[0], corr=(id==='pasillo'||id==='galO'||id==='galE'||id==='pasilloS'||id==='hall'), rot=(id==='galO'||id==='galE');
-    x.fillStyle=id===zone?'#a0101a':'#3a3226'; var w=b[0]-a[0], h=b[1]-a[1]; fitLabel(x,ZN[id]||id,(a[0]+b[0])/2,(a[1]+b[1])/2,rot?h:w,rot?w:h,corr?'italic ':'bold ',rot); });
+    x.fillStyle=id===zone?'#a0101a':'#3a3226'; var w=b[0]-a[0], h=b[1]-a[1]; fitLabel(x,(ZN[id]||id)+(S.quick&&QROOMS.indexOf(id)>=0?' (cerrada)':''),(a[0]+b[0])/2,(a[1]+b[1])/2,rot?h:w,rot?w:h,corr?'italic ':'bold ',rot); });
   var e=P(72,0); x.fillStyle='#2a7a3a'; x.fillRect(e[0]-4,e[1]-14,8,28); x.font='bold 14px Georgia, serif'; x.textAlign='left'; x.textBaseline='middle'; x.fillText('SALIDA',e[0]+8,e[1]-22);
   var me=P(S.px,S.pz), f=fwd();
   if(tg){ var tc; if(tg.room==='salida') tc=e; else if(tg.spot) tc=P(tg.spot[0],tg.spot[1]); else { ZRECTS.forEach(function(r){ if(r[0]===tg.room){ var ra=P(r[1],r[3]), rb=P(r[2],r[4]); tc=[rb[0]-14,(ra[1]+rb[1])/2<P(0,0)[1]?ra[1]+14:rb[1]-14]; } }); }
@@ -2233,6 +2242,7 @@ function openItem(id){
   var it=ITEMS[id]; if(!it) return;
   if(it.kind==='hide'){ hideIn(targetObj); return; }
   if(it.kind==='pila'){ takePila(id); return; }
+  if(S.quick&&(id==='d_enf'||id==='d_mus'||id==='d_com')){ say('Esta sala está clausurada en la partida rápida. No hace falta entrar.'); return; }
   if(it.kind==='pickup'){ if(id==='llave') takeLlave(); return; }
   if(it.kind==='lockkey'){ if(S.solved[id]){ say('Ya está abierta.'); return; }
     if(S.solved[it.needs]){ S.solved[id]=true; removeSpark(id); openDoor(it.door); return; } }
@@ -2245,6 +2255,7 @@ function openItem(id){
   curItem={id:id,it:it}; seqSel=[];
   var body=$('mBody'); body.innerHTML=''; $('mFb').textContent=''; $('mFb').className='feedback'; $('mTitle').textContent=it.title;
   function p(t,cls){ var e=document.createElement('p'); e.textContent=t; if(cls) e.className=cls; body.appendChild(e); return e; }
+  if(it.kind==='free'&&!S.solved[id]){ S.solved[id]=true; removeSpark(id); addNote(it.note); p(it.intro); p(it.reward,'chalk'); snd.chime(); say(it.reward); roomSolved(id); showModal(); return; }
   if(it.kind==='lockkey'){ p('La puerta de la Sala de Profesores está cerrada con llave. Por la cerradura se ve una mesa con tazas de café… y papeles.'); p(S.flags.llaveOut?'La llave quedó en el patio, '+junto(S.G.llave.lugar)+'.':'¿Dónde estará la llave? Quizás en Computación haya alguna pista.','chalk'); showModal(); return; }
   if(it.kind==='look'){ var first=!S.seen[id]; S.seen[id]=true; removeSpark(id); if(first&&special(id,function(){ p(it.q); addNote(it.note); showModal(); })) return; p(it.q); addNote(it.note); showModal(); return; }
   if(S.solved[id]){ p('Ya lo resolviste.'); if(it.reward) p(it.reward,'chalk'); showModal(); return; }
@@ -2471,6 +2482,15 @@ $('notesBtn').addEventListener('click',function(){ $('notes').hidden=!$('notes')
 $('muteBtn').addEventListener('click',function(){ muted=!muted; if(master) master.gain.value=muted?0:.9; this.textContent='Sonido: '+(muted?'no':'sí'); this.setAttribute('aria-pressed',String(muted)); });
 
 /* ======================= FLOW ======================= */
+var LEN='full'; try{ LEN=localStorage.getItem('cirius_len')||'full'; }catch(e){}
+function setLen(l){ LEN=l; try{ localStorage.setItem('cirius_len',l); }catch(e){} $('lenFull').setAttribute('aria-pressed',String(l==='full')); $('lenQuick').setAttribute('aria-pressed',String(l==='quick')); }
+$('lenFull').addEventListener('click',function(){ setLen('full'); }); $('lenQuick').addEventListener('click',function(){ setLen('quick'); }); setLen(LEN);
+/* quick game: Enfermería, Música and Comedor are closed (the lab colours open the gym), and one clue per room comes for free */
+var QSKIP=['d_enf','lamina','botiquin','balanza','d_mus','partitura','bombo','guitarra','d_com','menu','heladera','bandeja'], QROOMS=['enf','mus','com'];
+function applyQuick(){ var G=S.G; S.quick=true;
+  var dg=JSON.parse(JSON.stringify(G.items.d_enf)); dg.title='Gimnasio: cerradura de tubos'; dg.q='La puerta del gimnasio tiene 5 tubos de colores. Hay que tocar 3, en el orden correcto.'; dg.door='gim'; G.items.d_gim=dg;
+  QSKIP.forEach(function(k){ S.solved[k]=true; }); QROOMS.forEach(function(r){ S.cleared[r]=true; });
+  ['aula','bib','lab','gim','compu','prof'].forEach(function(room){ var id=pick(roomStations(room)), it=G.items[id]; it.kind='free'; it.task=null; it.opts=null; it.answer=null; it.q=null; it.intro='Esta pista ya está a la vista: no hace falta resolver nada.'; }); }
 function setMode(m){ S.mode=m; $('modeFuerte').setAttribute('aria-pressed',String(m==='fuerte')); $('modeSuave').setAttribute('aria-pressed',String(m==='suave')); }
 $('modeFuerte').addEventListener('click',function(){ setMode('fuerte'); });
 $('modeSuave').addEventListener('click',function(){ setMode('suave'); });
@@ -2478,7 +2498,7 @@ function showScreen(id){ ['start','game','end'].forEach(function(s){ $(s).hidden
 function begin(keep){
   if(!window.THREE){ $('no3d').hidden=false; return; }
   if(!built) LOWQ=(GFX==='low');
-  initAudio(); if(!keep||!S.G){ var m=S.mode; S=fresh(m); S.G=newGame(); markSeen(S.G.ids); }
+  initAudio(); if(!keep||!S.G){ var m=S.mode; S=fresh(m); S.G=newGame(); markSeen(S.G.ids); if(LEN==='quick') applyQuick(); }
   ITEMS=S.G.items; $('loading').hidden=false;
   var go=function(){
     $('loading').hidden=true;
