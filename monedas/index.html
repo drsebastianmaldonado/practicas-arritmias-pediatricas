@@ -47,8 +47,8 @@ canvas{cursor:crosshair;position:fixed;inset:0;width:100%;height:100%;display:bl
 #hud #bTienda{position:relative}
 #hud #bTienda i{position:absolute;top:-5px;right:-5px;background:#ff3860;border-radius:50%;width:17px;height:17px;font-size:11px;font-style:normal;line-height:17px;font-weight:800;animation:lat 1s infinite}
 #sel{position:fixed;left:0;right:0;bottom:calc(50px + env(safe-area-inset-bottom));z-index:5;display:flex;gap:8px;justify-content:center;padding:0 10px;pointer-events:none;flex-wrap:wrap}
-.chip{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:0;background:#2a1250cc;border:2px solid #ffffff30;border-radius:14px;padding:3px 7px;color:#fff;font:inherit;font-size:12px;min-width:54px;cursor:pointer}
-.chip img{width:38px;height:38px}
+.chip{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:0;background:#2a1250cc;border:2px solid #ffffff30;border-radius:14px;padding:3px 7px;color:#fff;font:inherit;font-size:12px;min-width:48px;cursor:pointer}
+.chip img{width:34px;height:34px}
 .chip.on{border-color:var(--gold);background:#ffd23f40}
 .chip.no{opacity:.5}
 #tienda{position:fixed;inset:0;z-index:12;background:#12062acc;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
@@ -94,7 +94,7 @@ canvas{cursor:crosshair;position:fixed;inset:0;width:100%;height:100%;display:bl
     <p>Simulador de máquina de monedas en 3D.</p>
     <p>Tocá la pantalla para tirar monedas. La plataforma las empuja: <b>las que se caen por el borde son tuyas</b>.</p>
     <p class="pc">En la compu: movés el mouse y hacés clic (o flechas y barra espaciadora).</p>
-    <p>🛒 En la <b>tienda</b>, Don Doblón te vende monedas especiales (bomba, suerte, gigante…) y mejoras.</p>
+    <p>🛒 En la <b>tienda</b>, Don Doblón te vende monedas especiales (esmeralda, rubí, zafiro, diamante…) y mejoras.</p>
     <p>Las <b>plateadas</b> valen 2, las <b>doradas</b> 5 y la <b>gigante</b> 10. ¡Hacé combos y provocá lluvias de monedas!</p>
     <button class="btn" id="bJugar">▶ Jugar</button>
   </div>
@@ -116,16 +116,22 @@ const TIPOS = {
   plata:   {r:.46, val:2,  base:'#e3e9f0', borde:'#8793a3', emi:0x223344},
   oro:     {r:.46, val:5,  base:'#ffd23f', borde:'#b8860b', emi:0x553300},
   gigante: {r:.80, val:10, base:'#ffbf1f', borde:'#a86f00', emi:0x663300},
-  suerte:  {r:.46, val:1,  base:'#58d68d', borde:'#1f8a4c', emi:0x113322, sim:'🍀'},
-  bomba:   {r:.46, val:1,  base:'#3b3b46', borde:'#ff7a1a', emi:0x331100, sim:'💥'}
+  esmeralda:{r:.46, val:8,  base:'#22c56f', borde:'#0b6b3a', emi:0x0a3a1c, gema:1},
+  rubi:     {r:.46, val:12, base:'#e0243f', borde:'#8a0f25', emi:0x4a0610, gema:1},
+  amatista: {r:.46, val:18, base:'#a35fe0', borde:'#5a2b8a', emi:0x2b1050, gema:1},
+  zafiro:   {r:.46, val:25, base:'#2f72e8', borde:'#173f8f', emi:0x0c2255, gema:1},
+  diamante: {r:.48, val:40, base:'#c9f6ff', borde:'#5fb7d4', emi:0x2f5566, gema:1}
 };
-const TIRO = {bronce:1, plata:1, oro:2, bomba:3, suerte:3, gigante:4};   // lo que cuesta tirar cada una
+const TIRO = {bronce:1, plata:1, oro:2, esmeralda:3, gigante:4, rubi:4, amatista:5, zafiro:6, diamante:8};   // lo que cuesta tirar cada una
 const VEND = {
-  plata:  {n:'Moneda de plata',    d:'Vale 2 al caer. Tirarla cuesta 1.', precio:40},
-  oro:    {n:'Moneda de oro',      d:'Vale 5 al caer. Tirarla cuesta 2.', precio:150},
-  bomba:  {n:'Moneda bomba',       d:'Explota al caer y manda las monedas de alrededor hacia el borde. Tirarla cuesta 3.', precio:200},
-  suerte: {n:'Moneda de la suerte',d:'Vale 1, 2, 3, 5, 10… ¡o hasta 25! Tirarla cuesta 3.', precio:250},
-  gigante:{n:'Moneda gigante',     d:'Enorme: empuja un montón y vale 10. Tirarla cuesta 4.', precio:400}
+  plata:    {n:'Moneda de plata',     d:'Vale 2 al caer. Tirarla cuesta 1.', precio:40},
+  oro:      {n:'Moneda de oro',       d:'Vale 5 al caer. Tirarla cuesta 2.', precio:150},
+  esmeralda:{n:'Moneda de esmeralda', d:'Verde y brillante. Vale 8 al caer. Tirarla cuesta 3.', precio:300},
+  gigante:  {n:'Moneda gigante',      d:'Enorme: empuja un montón y vale 10. Tirarla cuesta 4.', precio:400},
+  rubi:     {n:'Moneda de rubí',      d:'Rojo fuego. Vale 12 al caer. Tirarla cuesta 4.', precio:550},
+  amatista: {n:'Moneda de amatista',  d:'Violeta misteriosa. Vale 18 al caer. Tirarla cuesta 5.', precio:850},
+  zafiro:   {n:'Moneda de zafiro',    d:'Azul profundo. Vale 25 al caer. Tirarla cuesta 6.', precio:1300},
+  diamante: {n:'Moneda de diamante',  d:'La reina de las monedas. Vale 40 al caer. Tirarla cuesta 8.', precio:2200}
 };
 const MEJ = [
   {id:'alcancia', ic:'🐷', n:'Alcancía',         precios:[80,220],  efectos:['Moneda gratis cada 5 s','Moneda gratis cada 3 s']},
@@ -133,19 +139,24 @@ const MEJ = [
 ];
 const GRATIS_T = [8,5,3], VEL = [1,1.3,1.6];
 const LLUVIA_PRECIO = 40;
-const FRASES = ['¡Pasá, pasá! Tengo monedas que no vas a encontrar en ningún otro lado.','¡Llevá algo, que las monedas no se tiran solas!','Esta de la suerte… dicen que una vez tocó 25.','¡Cuidado con la bomba! Hace un lío lindo.','Buen día, campeón. ¿Qué te muestro?'];
+const FRASES = ['¡Pasá, pasá! Tengo monedas que no vas a encontrar en ningún otro lado.','Las gemas brillan más que mi barba, ¡mirá!','Esta de diamante… la más cara que tengo.','¡Llevá algo, que las monedas no se tiran solas!','Buen día, campeón. ¿Qué te muestro?'];
 
 /* ======== Estado ======== */
 let balance = 25, ganadas = 0, record = 0, sonido = true;
 let coins = [], tiempoPush = 0, gratisT = 8, comboN = 0, comboT = 0, proxLluvia = 40;
 let aimX = 0, jugando = false, lluviaCola = [], lluvias = 0;
 let sel = 'bronce', tiendaAbierta = false;
-const unl = {bronce:true}, ups = {alcancia:0, turbo:0}, prev = {}, fx = [];
+const unl = {bronce:true}, ups = {alcancia:0, turbo:0}, prev = {};
 const KEY = 'monedas_save_v1';
 function cargarJuego(){
   try{
     const g = JSON.parse(localStorage.getItem(KEY)||'null');
-    if(g){ if(g.bal>=0) balance = g.bal; ganadas = g.gan||0; Object.assign(unl, g.unl||{}); Object.assign(ups, g.ups||{}); if(unl[g.sel]) sel = g.sel; }
+    if(g){
+      if(g.bal>=0) balance = g.bal; ganadas = g.gan||0; Object.assign(ups, g.ups||{});
+      const viejas = {bomba:200, suerte:250};
+      for(const k in (g.unl||{})){ if(TIRO[k]) unl[k] = true; else if(viejas[k]) balance += viejas[k]; }   // reembolso de las monedas que ya no existen
+      if(unl[g.sel]) sel = g.sel;
+    }
   }catch(e){}
   proxLluvia = 40; lluvias = 0; while(proxLluvia <= ganadas) proxLluvia += 60 + 20*(++lluvias);
 }
@@ -198,9 +209,21 @@ function texCara(t){
   g.fillStyle = grad; g.fillRect(0,0,256,256);
   g.lineWidth = 10; g.strokeStyle = t.borde; g.beginPath(); g.arc(128,128,112,0,7); g.stroke();
   g.lineWidth = 3; g.strokeStyle = '#ffffff88'; g.beginPath(); g.arc(128,128,96,0,7); g.stroke();
-  if(t.sim){
-    g.font = '110px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(t.sim, 128, 138);
+  if(t.gema){
+    const R = 84, r2 = 38, cx = 128, cy = 128;
+    const pts = a => { const o = []; for(let i=0;i<8;i++){ const ang = i*Math.PI/4 + Math.PI/8; o.push([cx+Math.cos(ang)*a, cy+Math.sin(ang)*a]); } return o; };
+    const O = pts(R), I = pts(r2);
+    for(let i=0;i<8;i++){
+      const j = (i+1)%8;
+      g.beginPath(); g.moveTo(O[i][0],O[i][1]); g.lineTo(O[j][0],O[j][1]); g.lineTo(I[j][0],I[j][1]); g.lineTo(I[i][0],I[i][1]); g.closePath();
+      g.fillStyle = i%2 ? 'rgba(255,255,255,.38)' : 'rgba(0,0,0,.22)'; g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.stroke();
+    }
+    g.beginPath(); I.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])); g.closePath();
+    g.fillStyle = 'rgba(255,255,255,.5)'; g.fill(); g.stroke();
+    g.fillStyle = '#ffffffcc'; g.beginPath();
+    for(let i=0;i<8;i++){ const a = -Math.PI/2 + i*Math.PI/4, rr = i%2 ? 5 : 20; g.lineTo(96+Math.cos(a)*rr, 88+Math.sin(a)*rr); }
+    g.closePath(); g.fill();
   }else{
     g.fillStyle = t.borde; g.beginPath();
     for(let i=0;i<10;i++){ const a = -Math.PI/2 + i*Math.PI/5, rr = i%2 ? 24 : 58; g.lineTo(128+Math.cos(a)*rr, 132+Math.sin(a)*rr); }
@@ -213,8 +236,8 @@ const geos = {}, mats = {};
 for(const k in TIPOS){
   const t = TIPOS[k];
   geos[k] = new THREE.CylinderGeometry(t.r, t.r, 0.14, 32);
-  const lado = new THREE.MeshStandardMaterial({color:t.borde, metalness:.45, roughness:.4, emissive:t.emi});
-  const cara = new THREE.MeshStandardMaterial({map:texCara(t), metalness:.35, roughness:.35, emissive:t.emi});
+  const lado = new THREE.MeshStandardMaterial({color:t.borde, metalness:.45, roughness:t.gema?.25:.4, emissive:t.emi});
+  const cara = new THREE.MeshStandardMaterial({map:texCara(t), metalness:t.gema?.15:.35, roughness:t.gema?.12:.35, emissive:t.emi, emissiveIntensity:t.gema?1.4:1});
   mats[k] = [lado, cara, cara];
 }
 
@@ -394,8 +417,6 @@ function tirar(x, tipo){
   if(mesaN() >= MAX_MESA) return false;
   const c = nuevaMoneda(tipo||'bronce', x, Z_TIRO, 5.5, 'drop');
   c.vy = 0; c.spin = (Math.random()-.5)*10;
-  if(tipo==='suerte') c.val = pick([1,1,2,2,3,5,5,10,25]);
-  if(tipo==='bomba') c.bomba = true;
   return true;
 }
 function tiroJugador(){
@@ -407,29 +428,12 @@ function tiroJugador(){
 }
 function actualizarFantasma(){ fantasma.geometry = geos[sel]; }
 
-function anillo(x, z){
-  const m = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.6, 32), new THREE.MeshBasicMaterial({color:0xffa500, transparent:true, opacity:.9, side:THREE.DoubleSide}));
-  m.rotation.x = -Math.PI/2; m.position.set(x, 0.3, z); scene.add(m); fx.push({m, t:0});
-}
-function explotar(c){
-  const R = 2.7;
-  c.m.scale.set(1,1,1); c.bomba = false; c.fuse = 0; c.val = 1;
-  for(const o of coins){
-    if(o===c || o.st!=='rest') continue;
-    const dx = o.x-c.x, dz = o.z-c.z, d = Math.hypot(dx, dz);
-    if(d > R) continue;
-    const f = (R-d)/R, nx = d>1e-3 ? dx/d : 0, nz = d>1e-3 ? dz/d : 1;
-    o.x += nx*f*1.0; o.z += nz*f*0.7 + f*1.6;
-  }
-  anillo(c.x, c.z); popEn(c.x, 0.8, c.z, '💥'); tono(110,.35,'sawtooth',.09); tono(70,.4,'square',.08,.05);
-}
-
 function cobrar(c){
   balance += c.val; ganadas += c.val;
   if(ganadas > record){ record = ganadas; try{ localStorage.setItem('monedas_rec', record); }catch(e){} }
   sCobro(c.val);
   popEn(c.x, 0.5, c.z, '+'+c.val+(c.val>=5?' ⭐':''));
-  if(c.tipo==='suerte' && c.val>=10) banner('🍀 ¡Suerte! +'+c.val);
+  if(VEND[c.tipo] && c.val>=12) banner('✨ ¡'+VEND[c.tipo].n+'! +'+c.val);
   if(c.tipo==='gigante') banner('🌟 ¡MONEDA GIGANTE! +10');
   // combo
   comboN++; comboT = 1.3;
@@ -465,7 +469,7 @@ function paso(dt){
       lluviaCola.splice(i,1);
       if(mesaN() >= 110) continue;
       const q = Math.random(), x = (Math.random()*2-1)*(MURO-0.7);
-      const c = nuevaMoneda(q<.08?'oro':q<.3?'plata':'bronce', x, Z_TIRO+(Math.random()-.5)*1.2, 6, 'drop');
+      const c = nuevaMoneda(q<.02?'rubi':q<.05?'esmeralda':q<.12?'oro':q<.32?'plata':'bronce', x, Z_TIRO+(Math.random()-.5)*1.2, 6, 'drop');
       c.spin = (Math.random()-.5)*10;
     }
   }
@@ -475,19 +479,11 @@ function paso(dt){
     if(c.st==='drop'){
       c.vy -= 30*dt; c.y += c.vy*dt;
       c.m.rotation.x += c.spin*dt;
-      if(c.y <= REST_Y){ c.y = REST_Y; c.st = 'rest'; c.m.rotation.x = 0; c.m.rotation.z = 0; sCae(); if(c.bomba) c.fuse = 0.9; }
+      if(c.y <= REST_Y){ c.y = REST_Y; c.st = 'rest'; c.m.rotation.x = 0; c.m.rotation.z = 0; sCae();  }
     }else if(c.st==='off'){
       c.vy -= 26*dt; c.y += c.vy*dt; c.z += c.vz*dt; c.m.rotation.x += c.spin*dt;
       if(c.y < -2.65){ c.st = 'fin'; }
     }
-  }
-  // bombas y efectos
-  for(const c of coins){
-    if(c.fuse > 0 && c.st==='rest'){ c.fuse -= dt; const k = 1 + 0.14*Math.sin(c.fuse*32); c.m.scale.set(k, 1, k); if(c.fuse <= 0) explotar(c); }
-  }
-  for(let i=fx.length-1;i>=0;i--){
-    const e = fx[i]; e.t += dt; e.m.scale.setScalar(1 + e.t*6); e.m.material.opacity = Math.max(0, .9 - e.t*2.2);
-    if(e.t > .45){ scene.remove(e.m); e.m.geometry.dispose(); e.m.material.dispose(); fx.splice(i,1); }
   }
   // empuje + choques
   for(const c of coins) if(c.st==='rest' && c.z-c.r < zf) c.z = zf+c.r;
@@ -533,7 +529,7 @@ function hacerPrevias(){
 function pintarTienda(frase){
   const ic = k => prev[k] ? '<img src="'+prev[k]+'" alt="">' : '<span class="ic">🪙</span>';
   let h = '<div class="vend"><div class="av">🧙‍♂️</div><div class="bub"><b>Don Doblón</b><br>'+(frase||pick(FRASES))+'</div></div>';
-  h += '<div class="tit2">Tenés <b>🪙 '+balance+'</b></div><div class="tit2">Monedas especiales</div>';
+  h += '<div class="tit2">Tenés <b>🪙 '+balance+'</b></div><div class="tit2">Monedas de materiales</div>';
   for(const k in VEND){
     const v = VEND[k], tiene = unl[k];
     h += '<div class="item">'+ic(k)+'<div class="tx"><b>'+v.n+'</b>'+v.d+'</div>'+
@@ -562,7 +558,7 @@ $('tiendaBody').addEventListener('click', e=>{
   if(b.id === 'bCerrarT'){ cerrarTienda(); return; }
   if(b.dataset.buy){
     const k = b.dataset.buy, v = VEND[k]; if(unl[k] || balance < v.precio) return;
-    balance -= v.precio; unl[k] = true; sel = k; actualizarFantasma(); sCobro(5); hud(); pintarTienda('¡Excelente elección! La '+v.n.toLowerCase().replace('moneda ','')+' ya es tuya.');
+    balance -= v.precio; unl[k] = true; sel = k; actualizarFantasma(); sCobro(5); hud(); pintarTienda('¡Excelente elección! La '+v.n.toLowerCase()+' ya es tuya.');
   }else if(b.dataset.usar){
     sel = b.dataset.usar; actualizarFantasma(); sCombo(); hud(); pintarTienda('¡Buena esa! Ya la tenés lista para tirar.');
   }else if(b.dataset.mej){
