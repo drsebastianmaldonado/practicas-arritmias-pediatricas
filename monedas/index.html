@@ -225,7 +225,7 @@ body.en-tienda #bSalirJ{display:none}
     <p>Un salón de juegos en 3D para caminar.</p>
     <p>Al principio solo podés jugar al <b>Atrapa Peluches</b>: movés la garra y ganás peluches de 7 rarezas, ¡hay 42 para coleccionar!</p>
     <p>Cada peluche te da monedas. Con ellas, <b>Rulo</b>, el vendedor del arcade, te vende <b>más suerte</b> (peluches más raros) y <b>videojuegos nuevos</b>.</p>
-    <p class="pc">En la compu: W A S D para caminar, mouse para mirar, E para usar.</p>
+    <p class="pc">En la compu: W A S D para caminar, mouse para mirar, E para usar, Esc para ajustes (calidad y música).</p>
     <button class="btn" id="bJugar">▶ Jugar</button>
     <button id="bAjusI">⚙️ Ajustes: calidad y música</button>
   </div>
@@ -261,6 +261,7 @@ body.en-tienda #bSalirJ{display:none}
   <h3>🔊 Efectos de sonido</h3>
   <div class="seg"><button class="tg" id="aFx">Efectos: Sí</button></div>
   <div class="seg" style="margin-top:16px"><button id="bCerrarA">✔ Listo</button></div>
+  <small style="text-align:center">En la compu: tocá <b>Esc</b> para abrir o cerrar este menú.</small>
 </div></div>
 <div id="colec" hidden><div id="cbox"><div id="chead"><b>📖 Colección <span id="ctot"></span></b><button id="bCerrarC">✕</button></div><div id="cprob"></div><div id="clista"></div></div></div>
 <div id="mj" hidden>
@@ -337,7 +338,7 @@ try{ record = +localStorage.getItem('monedas_rec')||0; sonido = localStorage.get
 
 /* ======== Three ======== */
 /* Actualización automática: si hay una versión más nueva online, la carga sola */
-const BUILD = 'v212';
+const BUILD = 'v213';
 try{
   fetch(location.pathname, {cache:'no-store'}).then(r=>r.text()).then(t=>{
     const m = /const BUILD = '([^']+)'/.exec(t); if(!m || m[1] === BUILD) return;
@@ -3021,7 +3022,15 @@ $('aVol').oninput = ()=>{ volMus = +$('aVol').value/100; guardarSon(); $('aVolN'
 $('bCerrarA').onclick = cerrarAjustes;
 $('ajustes').addEventListener('pointerdown', e=>{ if(e.target === $('ajustes')) cerrarAjustes(); e.stopPropagation(); });
 for(const id of ['bGraf','bAjusH','bAjusI','bAjusG']){ const el = $(id); el.onclick = abrirAjustes; el.addEventListener('pointerdown', e=>e.stopPropagation()); el.addEventListener('touchstart', e=>e.stopPropagation(), {passive:true}); }
-addEventListener('keydown', e=>{ if(e.key === 'Escape' && !$('ajustes').hidden){ cerrarAjustes(); e.stopImmediatePropagation(); } }, true);
+let tAbreAj = 0;
+const abrirAjustesT = ()=>{ if($('ajustes').hidden){ tAbreAj = performance.now(); abrirAjustes(); } };
+addEventListener('keydown', e=>{
+  if(e.key !== 'Escape') return;
+  if(!$('ajustes').hidden){ if(performance.now() - tAbreAj > 350) cerrarAjustes(); e.stopImmediatePropagation(); }
+  else if((modo === 'mundo' || modo === 'portada') && $('renac').hidden){ abrirAjustesT(); e.stopImmediatePropagation(); }
+}, true);
+// con el mouse "capturado" el navegador se queda con Esc: al soltarse el mouse abrimos el menú
+document.addEventListener('pointerlockchange', ()=>{ if(!document.pointerLockElement && modo === 'mundo' && $('renac').hidden) abrirAjustesT(); });
 pintarAjustes();
 $('bRvOk').onclick = cerrarReveal;
 addEventListener('keydown', e=>{
