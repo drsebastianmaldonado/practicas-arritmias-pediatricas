@@ -1886,13 +1886,13 @@ $('vlista').addEventListener('click', e=>{ const b = e.target.closest('[data-com
    ATRAPA PELUCHES: la máquina central del arcade
    ====================================================================== */
 const RAR = [
-  {n:'Común',      v:10,    col:'#a7afba', hex:0xa7afba},
-  {n:'Poco común', v:25,    col:'#3fd05f', hex:0x3fd05f},
-  {n:'Raro',       v:90,   col:'#2457d6', hex:0x2457d6},
-  {n:'Épico',      v:280,   col:'#7a34d0', hex:0x7a34d0},
-  {n:'Mítico',     v:1000,  col:'#e0243f', hex:0xe0243f},
-  {n:'Legendario', v:5000,  col:'#ffd21a', hex:0xffd21a},
-  {n:'Exótico',    v:50000, col:'#5fe3ff', hex:0x5fe3ff}
+  {n:'Común',      v:25,    col:'#a7afba', hex:0xa7afba},
+  {n:'Poco común', v:60,    col:'#3fd05f', hex:0x3fd05f},
+  {n:'Raro',       v:225,   col:'#2457d6', hex:0x2457d6},
+  {n:'Épico',      v:700,   col:'#7a34d0', hex:0x7a34d0},
+  {n:'Mítico',     v:2500,  col:'#e0243f', hex:0xe0243f},
+  {n:'Legendario', v:12500,  col:'#ffd21a', hex:0xffd21a},
+  {n:'Exótico',    v:125000, col:'#5fe3ff', hex:0x5fe3ff}
 ];
 const SUERTE_MAX = 25, COSTO_INTENTO = 0;
 const costoSuerte = L => Math.round(60*Math.pow(1.25, L)/5)*5;
