@@ -155,6 +155,30 @@ body.en-tienda #bSalirJ{display:none}
 .cpe img{width:64px;height:64px;display:block;margin:0 auto}
 .cpe.no img{filter:brightness(0) opacity(.45)}.cpe.no{opacity:.7}.cq{font-size:30px;display:block;height:64px;line-height:64px}
 .vc.suerte{background:#2b8a4a33;border:1px solid #7dffb055}
+#bRenac{position:fixed;right:8px;top:40%;z-index:7;background:linear-gradient(#7a34d0,#4a1d96);border:2px solid #ffd21a;border-radius:16px;color:#fff;font:inherit;font-weight:800;font-size:12px;line-height:1.2;padding:8px 8px;cursor:pointer;box-shadow:0 0 14px #7a34d0aa;max-width:112px;text-align:center}
+#bRenac small{display:block;font-size:11px;color:#ffd21a;font-weight:700}
+.mulx{color:#ffd21a;font-size:.7em;margin-left:5px;font-weight:900}
+#renac{position:fixed;inset:0;z-index:10;background:#12062af0;display:flex;align-items:center;justify-content:center;padding:16px}
+.rbox{max-width:400px;width:100%;background:linear-gradient(#35176e,#1d0b40);border:2px solid #ffd21a;border-radius:20px;padding:18px;text-align:center;line-height:1.45}
+.rbox h2{margin:0 0 8px;color:#ffd21a;font-size:26px}
+.rbox p{margin:6px 0;font-size:14.5px}
+.rbox .gran{font-size:30px;font-weight:900;color:#ffd21a}
+.rbox .barra{height:10px;background:#ffffff22;border-radius:5px;overflow:hidden;margin:8px 0}
+.rbox .barra i{display:block;height:100%;background:linear-gradient(90deg,#7a34d0,#ffd21a)}
+.rbox .pierde{font-size:13px;background:#ffffff12;border-radius:12px;padding:8px;text-align:left}
+#bRenac.listo{animation:renpulso 1s infinite;border-color:#7dffb0;box-shadow:0 0 22px #7dffb0}
+@keyframes renpulso{50%{transform:scale(1.1)}}
+.rbox{max-height:94vh;overflow:auto}
+.rbox .rango{display:inline-block;background:#ffd21a;color:#3a2100;font-weight:900;border-radius:99px;padding:2px 12px;font-size:13px;margin-bottom:6px}
+.rbox .mm{display:flex;align-items:center;justify-content:center;gap:10px;font-size:34px;font-weight:900;margin:6px 0}
+.rbox .mm span{color:#ffffffaa}.rbox .mm b{color:#ffd21a;text-shadow:0 0 14px #ffd21a88}.rbox .mm i{font-style:normal;color:#7dffb0;font-size:26px}
+.rbox .pb{font-size:12px;color:#fffc}
+.rbox .tiers{margin:8px 0;display:flex;flex-direction:column;gap:4px;text-align:left}
+.rbox .tier span:last-child{white-space:nowrap}.rbox .tier{gap:8px;display:flex;justify-content:space-between;background:#ffffff12;border-radius:10px;padding:5px 10px;font-size:12px}
+.rbox .tier.hecho{background:#2b8a4a55}.rbox .tier.act{border:2px solid #ffd21a}
+#rsplash{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,#ffd21a,#7a34d0 60%,#12062a);color:#fff;text-align:center}
+#rsplash b{font-size:clamp(38px,12vw,70px);font-weight:900;text-shadow:0 4px 0 #0006;animation:rvin .6s both}
+#rsplash span{font-size:clamp(26px,8vw,44px);font-weight:900;color:#3a2100;margin-top:8px}
 @keyframes flota{50%{transform:translateY(-5px) rotate(3deg)}}
 @keyframes lat{50%{transform:scale(1.2)}}
 @keyframes ban{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.05)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
@@ -192,7 +216,7 @@ body.en-tienda #bSalirJ{display:none}
 </div>
 
 <div id="mundo" hidden>
-  <div id="mtop"><div class="it">🪙 <span id="mbal">0</span></div></div>
+  <div id="mtop"><div class="it">🪙 <span id="mbal">0</span><span class="mulx" hidden></span></div></div>
   <div id="mhint"></div>
   <div id="maviso"></div>
   <button id="bAct" hidden></button>
@@ -201,8 +225,10 @@ body.en-tienda #bSalirJ{display:none}
   <div id="vpanel" hidden><div id="vtop"><b>🛒 Tienda del arcade</b><button id="bSalirV">✕ Cerrar</button></div><div id="vlista"></div></div>
 </div>
 <button id="bSalirJ" hidden>🚪 Salir al arcade</button>
+<button id="bRenac" hidden>🔁 Renacimiento<small></small></button>
+<div id="renac" hidden><div class="rbox" id="rbox"></div></div>
 <div id="garra" hidden>
-  <div id="gtop"><div class="it">🪙 <span id="gbal">0</span></div><div class="it" id="gluz">🍀 Suerte 0</div><div class="sp"></div><button id="bColec">📖</button><button id="bSalirG">🚪 Salir</button></div>
+  <div id="gtop"><div class="it">🪙 <span id="gbal">0</span><span class="mulx" hidden></span></div><div class="it" id="gluz">🍀 Suerte 0</div><div class="sp"></div><button id="bColec">📖</button><button id="bSalirG">🚪 Salir</button></div>
   <div id="gmsg"></div>
   <div id="gctl"><div id="gpad"><button data-d="u">▲</button><button data-d="l">◀</button><button data-d="r">▶</button><button data-d="d">▼</button></div><button id="bBajar">⬇ BAJAR</button></div>
 </div>
@@ -262,13 +288,13 @@ let coins = [], tiempoPush = 0, gratisT = 8, comboN = 0, comboT = 0, proxLluvia 
 let aimX = 0, jugando = false, lluviaCola = [], lluvias = 0;
 let sel = 'bronce', tiendaAbierta = false;
 const unl = {bronce:true}, ups = {alcancia:0, turbo:0}, prev = {}, jue = {}, colec = {};
-let luz = 0;
+let luz = 0, ren = 0;
 const KEY = 'monedas_save_v1';
 function cargarJuego(){
   try{
     const g = JSON.parse(localStorage.getItem(KEY)||'null');
     if(g){
-      if(g.bal>=0) balance = g.bal; ganadas = g.gan||0; Object.assign(ups, g.ups||{}); Object.assign(jue, g.jue||{}); luz = Math.min(25, g.luz|0); Object.assign(colec, g.col||{});
+      if(g.bal>=0) balance = g.bal; ganadas = g.gan||0; Object.assign(ups, g.ups||{}); Object.assign(jue, g.jue||{}); luz = Math.min(25, g.luz|0); ren = g.ren|0; Object.assign(colec, g.col||{});
       if(!g.v2){ for(const k in (g.unl||{})) if(VEND[k] && g.unl[k]) balance += VEND[k].precio; for(const m of MEJ){ const l = (g.ups||{})[m.id]|0; for(let i=0;i<l;i++) balance += m.precios[i]; } }
       const viejas = {bomba:200, suerte:250};
       for(const k in (g.unl||{})){ if(TIRO[k]) unl[k] = true; else if(viejas[k]) balance += viejas[k]; }   // reembolso de las monedas que ya no existen
@@ -277,7 +303,7 @@ function cargarJuego(){
   }catch(e){}
   proxLluvia = 40; lluvias = 0; while(proxLluvia <= ganadas) proxLluvia += 60 + 20*(++lluvias);
 }
-function guardarJuego(){ try{ localStorage.setItem(KEY, JSON.stringify({bal:balance, gan:ganadas, unl, ups, sel, jue, luz, col:colec, v2:1})); }catch(e){} }
+function guardarJuego(){ try{ localStorage.setItem(KEY, JSON.stringify({bal:balance, gan:ganadas, unl, ups, sel, jue, luz, col:colec, ren, v2:1})); }catch(e){} }
 try{ record = +localStorage.getItem('monedas_rec')||0; sonido = localStorage.getItem('monedas_son')!=='0'; }catch(e){}
 
 /* ======== Three ======== */
@@ -623,6 +649,7 @@ let tPrev = 0;
 function bucle(now){
   const dt = Math.min(0.05, (now-tPrev)/1000 || 0.016); tPrev = now;
   if(modo!=='mundo' && document.pointerLockElement) document.exitPointerLock();
+  { const v = (modo==='mundo' || modo==='garra') && $('renac').hidden; if(v === $('bRenac').hidden) $('bRenac').hidden = !v; }
   if(modo==='mundo' || modo==='vend'){ animarMundo(dt); renderMundo(); }
   else if(modo==='mini'){ mjBucle(dt); }
   else if(modo==='garra' || modo==='reveal'){ animarGarra(dt); renderGarra(); }
@@ -1626,6 +1653,7 @@ let avisoT = 0;
 function avisoMundo(txt){ const e = $('maviso'); e.textContent = txt; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
 function mundoHud(){
   if($('mbal')) $('mbal').textContent = balance.toLocaleString('es-AR');
+  renHud();
   let nuevo = false; for(const id of ORDEN_J) if(!jue[id] && balance >= JUEGOS[id].precio) nuevo = true;
   const h = $('mhint'); if(h) h.classList.toggle('nuevo', nuevo);
   if(nuevo && h) h.textContent = '🛒 ¡Ya podés comprar un videojuego nuevo! Andá a la tienda (a la derecha).';
@@ -1687,6 +1715,7 @@ function mjMsg(tit, txt, botones){
   m.querySelectorAll('[data-mb]').forEach(el=>{ el.onclick = ()=>{ m.hidden = true; botones[+el.dataset.mb][1](); }; });
 }
 function pagar(n){ if(n>0){ balance += n; hud(); } }
+const NOMULT = {tragam:1};
 function abrirMini(id){
   modo = 'mini'; $('mundo').hidden = true; $('mj').hidden = false; mjResize(); ptr.joy = null;
   mj = MINIS[id](); mj.id = id; mj.reset(); $('mjtit').textContent = JUEGOS[id].ic+' '+JUEGOS[id].n; $('mjctl').innerHTML = ''; $('mjctl').hidden = true;
@@ -1696,7 +1725,7 @@ function cerrarMini(){
   $('mj').hidden = true; $('mjmsg').hidden = true; mj = null; $('mundo').hidden = false; modo = 'mundo'; mundoHud();
 }
 function finMini(ganado, extra){
-  mj.fase = 'fin'; pagar(ganado); sCombo();
+  ganado = Math.round(ganado*multR()); mj.fase = 'fin'; pagar(ganado); sCombo();
   mjMsg(ganado>0 ? '¡Ganaste 🪙 '+ganado+'!' : 'Esta vez no hubo monedas', (extra||'')+'Tenés 🪙 '+balance+' en total.', [['↻ Jugar otra vez', ()=>{ mj.reset(); mj.intro(); }], ['🚪 Volver al arcade', cerrarMini]]);
 }
 function coinDraw(g, x, y, r, c1, c2, estrella){
@@ -1871,6 +1900,7 @@ for(const ev of ['pointerup','pointercancel']) canvas.addEventListener(ev, e=>{
   if(ptr.look && ptr.look.id === e.pointerId) ptr.look = null;
 }, true);
 addEventListener('keydown', e=>{
+  if((modo==='mundo' || modo==='garra') && (e.key==='r' || e.key==='R') && $('renac').hidden){ abrirRenac(); return; }
   if(modo==='mundo'){ keysW[e.key.length===1 ? e.key.toLowerCase() : e.key] = true; if(e.key==='e'||e.key==='E'||e.key==='Enter'||e.key===' '){ e.preventDefault(); usarMundo(); } }
   else if(modo==='vend' && e.key==='Escape') cerrarVend();
   else if(modo==='juego' && e.key==='Escape') salirMaquina();
@@ -2095,7 +2125,7 @@ function salirGarra(){
   $('garra').hidden = true; $('colec').hidden = true; entrarMundo(); jug.x = 0; jug.z = -3.9; jug.yaw = Math.PI; jug.pitch = 0;
 }
 function garraHud(){
-  $('gbal').textContent = balance.toLocaleString('es-AR'); $('gluz').textContent = '🍀 Suerte '+luz;
+  $('gbal').textContent = balance.toLocaleString('es-AR'); renHud(); $('gluz').textContent = '🍀 Suerte '+luz;
   const gratis = balance < COSTO_INTENTO;
   $('bBajar').innerHTML = '⬇ BAJAR<small>'+(COSTO_INTENTO ? (gratis ? '¡intento gratis!' : '🪙 '+COSTO_INTENTO) : '¡gratis!')+'</small>';
   $('bBajar').disabled = G.fase !== 'mover';
@@ -2227,7 +2257,7 @@ function sonidoRareza(r){
 function iniciarReveal(){
   construirReveal();
   const rar = tirarRareza(), lista = PEL[rar], idx = Math.floor(Math.random()*lista.length), def = lista[idx], key = rar+'_'+idx;
-  const nuevo = !colec[key]; colec[key] = (colec[key]||0)+1; const val = RAR[rar].v;
+  const nuevo = !colec[key]; colec[key] = (colec[key]||0)+1; const val = RAR[rar].v*multR();
   RV.rar = rar; RV.def = def; RV.val = val; RV.nuevo = nuevo; G.ultimo = {rar, idx};
   pagar(val);
   if(RV.peluche) escR.remove(RV.peluche);
@@ -2250,7 +2280,7 @@ function flashRV(color, dur){ const f = $('rvflash'); f.style.background = color
 function mostrarTextoRV(){
   const r = RV.rar, e = $('rvui'); e.hidden = false; e.className = 'on r'+r;
   $('rvr').textContent = RAR[r].n.toUpperCase(); $('rvr').setAttribute('data-t', RAR[r].n.toUpperCase());
-  $('rvn').textContent = RV.def[0]; $('rvv').textContent = '+ '+RV.val.toLocaleString('es-AR')+' 🪙'; $('rvnew').hidden = !RV.nuevo;
+  $('rvn').textContent = RV.def[0]; $('rvv').textContent = '+ '+RV.val.toLocaleString('es-AR')+' 🪙'+(ren ? ' (×'+multR().toLocaleString('es-AR')+')' : ''); $('rvnew').hidden = !RV.nuevo;
   RV.textoOk = true; $('rvr').style.color = r<6 ? RAR[r].col : '';
 }
 function animarReveal(dt){
@@ -2337,6 +2367,44 @@ function abrirColec(){
   $('cprob').innerHTML = '<b>🍀 Tus probabilidades (suerte '+luz+')</b>'+tablaProb(luz);
   $('colec').hidden = false;
 }
+const multR = () => Math.pow(2, ren);
+const reqRen = n => 250000 * Math.pow(4, n);
+const RANGOS = ['Novato','Aprendiz','Cazador','Experto','Maestro','Campeón','Leyenda','Héroe','Divino','Inmortal'];
+const rangoDe = n => RANGOS[Math.min(n, RANGOS.length-1)] + (n >= RANGOS.length ? ' '+(n-RANGOS.length+2) : '');
+const fN = x => x.toLocaleString('es-AR');
+function renHud(){
+  const m = multR(); for(const e of document.querySelectorAll('.mulx')){ e.hidden = !ren; e.textContent = '×'+fN(m); }
+  const b = $('bRenac'), listo = balance >= reqRen(ren);
+  b.querySelector('small').textContent = listo ? '¡LISTO!' : (ren ? 'Nivel '+ren+' · ×'+fN(m) : 'Multiplicá tus monedas');
+  b.classList.toggle('listo', listo);
+}
+let renSeguro = 0;
+function abrirRenac(){
+  try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(_){}
+  renSeguro = 0;
+  const req = reqRen(ren), ok = balance >= req, pct = Math.min(100, Math.floor(balance/req*100));
+  let tiers = '';
+  for(let i=Math.max(0,ren-1); i<ren+5; i++) tiers += '<div class="tier'+(i<ren?' hecho':i===ren?' act':'')+'"><span>'+(i<ren?'✅ ':i===ren?'➡️ ':'🔒 ')+'Renacimiento '+(i+1)+' · '+rangoDe(i+1)+'</span><span>×'+fN(Math.pow(2,i+1))+' · 🪙 '+fN(reqRen(i))+'</span></div>';
+  $('rbox').innerHTML = '<h2>🔁 Renacimiento</h2><div class="rango">'+rangoDe(ren)+' · '+ren+' renacimientos</div>'
+    + '<div class="mm"><span>×'+fN(multR())+'</span><i>➜</i><b>×'+fN(multR()*2)+'</b></div><p style="margin:0">Multiplicador de todas tus ganancias</p>'
+    + '<div class="barra"><i style="width:'+pct+'%"></i></div><div class="pb">🪙 '+fN(balance)+' / '+fN(req)+' ('+pct+'%)</div>'
+    + '<div class="tiers">'+tiers+'</div>'
+    + '<div class="pierde"><b>Perdés:</b> monedas, suerte y videojuegos comprados.<br><b>Te quedás con:</b> tu colección de peluches, tu rango y tu multiplicador.</div>'
+    + '<button class="btn" id="bRenacOk"'+(ok?'':' disabled')+'>'+(ok ? '🔁 RENACER' : 'Te faltan 🪙 '+fN(req-balance))+'</button><button class="btn sec" id="bRenacNo">Cerrar</button>';
+  $('renac').hidden = false;
+  $('bRenacNo').onclick = ()=>{ $('renac').hidden = true; };
+  $('bRenacOk').onclick = hacerRenacer;
+}
+function hacerRenacer(){
+  if(balance < reqRen(ren)) return;
+  const b = $('bRenacOk');
+  if(!renSeguro){ renSeguro = 1; b.textContent = '¿Seguro? Tocá otra vez'; b.style.background = 'linear-gradient(#ff7a7a,#e0243f)'; b.style.color = '#fff'; setTimeout(()=>{ renSeguro = 0; if(b.isConnected){ b.textContent = '🔁 RENACER'; b.style.background = ''; b.style.color = ''; } }, 4000); return; }
+  ren++; balance = 25; luz = 0; for(const k in jue) delete jue[k]; ganadas = 0;
+  guardarJuego(); $('renac').hidden = true;
+  const sp = document.createElement('div'); sp.id = 'rsplash'; sp.innerHTML = '<b>¡RENACISTE!</b><span>×'+fN(multR())+' monedas</span><div style="margin-top:10px;font-size:18px;font-weight:800;color:#fff">'+rangoDe(ren)+'</div>'; document.body.appendChild(sp);
+  [523,659,784,1047,1319,1568].forEach((f,i)=>tono(f,.35,'triangle',.08,i*.12)); sBarrido(100,1200,1.1,'sawtooth',.05);
+  setTimeout(()=>location.reload(), 2300);
+}
 function comprarSuerte(){
   if(luz >= SUERTE_MAX) return; const p = costoSuerte(luz); if(balance < p) return;
   balance -= p; luz++; hud(); sCombo(); tono(1568,.3,'triangle',.07,.25); MW.salto = 1;
@@ -2355,6 +2423,7 @@ $('bSalirG').onclick = salirGarra;
 $('bColec').onclick = abrirColec;
 $('gluz').onclick = abrirColec;
 $('bCerrarC').onclick = ()=>{ $('colec').hidden = true; };
+$('bRenac').onclick = abrirRenac;
 $('bRvOk').onclick = cerrarReveal;
 addEventListener('keydown', e=>{
   if(modo === 'garra' && !e.repeat || (modo === 'garra' && e.key.startsWith('Arrow'))){
@@ -2369,7 +2438,7 @@ addEventListener('keyup', e=>{ const k = e.key.length === 1 ? e.key.toLowerCase(
 /* ======== Arranque ======== */
 cargarJuego(); ajustar(); pintarSon(); sembrar(); hacerPrevias(); actualizarFantasma(); hud();
 requestAnimationFrame(bucle);
-window.__monedas = { G, RV, RAR, PEL, probs, entrarGarra, bajarGarra, get luz(){return luz}, set luz(v){luz=v}, colec, get modo(){return modo}, jug, MW, entrarMundo, entrarMaquina, salirMaquina, abrirVend, comprarJuego, abrirMini, cerrarMini, get jue(){return jue}, get mj(){return mj}, get tienda(){return tienda3d}, camT, get vistaS(){return vistaS}, get vistaV(){return vistaV}, get colsT(){return colsT}, get scrollY(){return scrollY}, get maxScroll(){return maxScroll}, set foco(v){foco=v; if(tienda3d) refrescarTienda();}, get coins(){return coins}, set balance(v){balance=v;hud()}, get sel(){return sel}, get balance(){return balance}, get ganadas(){return ganadas}, tirar, camera, set jugar(v){jugando=v} };
+window.__monedas = { get ren(){return ren}, set ren(v){ren=v}, abrirRenac, G, RV, RAR, PEL, probs, entrarGarra, bajarGarra, get luz(){return luz}, set luz(v){luz=v}, colec, get modo(){return modo}, jug, MW, entrarMundo, entrarMaquina, salirMaquina, abrirVend, comprarJuego, abrirMini, cerrarMini, get jue(){return jue}, get mj(){return mj}, get tienda(){return tienda3d}, camT, get vistaS(){return vistaS}, get vistaV(){return vistaV}, get colsT(){return colsT}, get scrollY(){return scrollY}, get maxScroll(){return maxScroll}, set foco(v){foco=v; if(tienda3d) refrescarTienda();}, get coins(){return coins}, set balance(v){balance=v;hud()}, get sel(){return sel}, get balance(){return balance}, get ganadas(){return ganadas}, tirar, camera, set jugar(v){jugando=v} };
 </script>
 </body>
 </html>
