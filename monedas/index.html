@@ -309,7 +309,7 @@ try{ record = +localStorage.getItem('monedas_rec')||0; sonido = localStorage.get
 
 /* ======== Three ======== */
 /* Actualización automática: si hay una versión más nueva online, la carga sola */
-const BUILD = 'v209';
+const BUILD = 'v210';
 try{
   fetch(location.pathname, {cache:'no-store'}).then(r=>r.text()).then(t=>{
     const m = /const BUILD = '([^']+)'/.exec(t); if(!m || m[1] === BUILD) return;
