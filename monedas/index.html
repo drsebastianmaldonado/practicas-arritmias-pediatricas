@@ -1894,7 +1894,7 @@ const RAR = [
   {n:'Legendario', v:2000,  col:'#ffd21a', hex:0xffd21a},
   {n:'Exótico',    v:20000, col:'#5fe3ff', hex:0x5fe3ff}
 ];
-const SUERTE_MAX = 25, COSTO_INTENTO = 4;
+const SUERTE_MAX = 25, COSTO_INTENTO = 0;
 const costoSuerte = L => Math.round(60*Math.pow(1.25, L)/5)*5;
 // Chances de base (%) de cada rareza, que se tira de la más rara a la más común. Cada nivel de suerte suma un poquito a las raras.
 const BASE_P = [0,0,10,5,1,.1,.001], INC_P = [0,0,.5,.3,.12,.02,.0003];
@@ -2097,12 +2097,12 @@ function salirGarra(){
 function garraHud(){
   $('gbal').textContent = balance; $('gluz').textContent = '🍀 Suerte '+luz;
   const gratis = balance < COSTO_INTENTO;
-  $('bBajar').innerHTML = '⬇ BAJAR<small>'+(gratis ? '¡intento gratis!' : '🪙 '+COSTO_INTENTO)+'</small>';
+  $('bBajar').innerHTML = '⬇ BAJAR<small>'+(COSTO_INTENTO ? (gratis ? '¡intento gratis!' : '🪙 '+COSTO_INTENTO) : '¡gratis!')+'</small>';
   $('bBajar').disabled = G.fase !== 'mover';
 }
 function bajarGarra(){
   if(modo !== 'garra' || G.fase !== 'mover') return;
-  if(balance >= COSTO_INTENTO){ balance -= COSTO_INTENTO; hud(); } else mensajeG('🎁 Sin monedas: ¡este intento va de regalo!');
+  if(COSTO_INTENTO && balance >= COSTO_INTENTO){ balance -= COSTO_INTENTO; hud(); } else if(COSTO_INTENTO) mensajeG('🎁 Sin monedas: ¡este intento va de regalo!');
   G.fase = 'bajar'; G.t = 0; tono(300,.2,'square',.04); garraHud();
 }
 function animarGarra(dt){
