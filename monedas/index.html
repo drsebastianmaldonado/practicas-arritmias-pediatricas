@@ -142,6 +142,19 @@ body.en-tienda #bSalirJ{display:none}
 @keyframes glitch{0%,100%{transform:translate(0,0) skewX(0)}20%{transform:translate(-4px,2px) skewX(6deg)}40%{transform:translate(5px,-2px) skewX(-8deg)}60%{transform:translate(-2px,0)}80%{transform:translate(3px,3px) skewX(4deg)}}
 #rv.rv6{animation:tiembla .35s infinite}
 @keyframes tiembla{0%,100%{transform:translate(0,0)}25%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}75%{transform:translate(1px,2px)}}
+#ajustes{position:fixed;inset:0;z-index:30;background:#12062af0;display:flex;align-items:center;justify-content:center;padding:10px}
+#abox{width:100%;max-width:420px;max-height:92vh;overflow:auto;background:linear-gradient(#35176e,#1d0b40);border:1px solid #ffffff30;border-radius:18px;padding:14px}
+#abox h2{margin:0 0 10px;font-size:19px;color:var(--gold);display:flex;justify-content:space-between;align-items:center}
+#abox h3{margin:14px 0 6px;font-size:14px;color:#ffe9a8}
+#abox .seg{display:flex;gap:6px}
+#abox .seg button,#abox .tg,#bCerrarA{flex:1;background:#ffffff1c;border:1px solid #ffffff40;border-radius:12px;color:#fff;font:inherit;font-weight:700;font-size:14px;padding:10px 8px;cursor:pointer}
+#abox .seg button.on,#abox .tg.on{background:var(--gold);color:#2a1050;border-color:var(--gold)}
+#abox .vol{display:flex;align-items:center;gap:10px;margin-top:8px}
+#abox .vol span{min-width:42px;text-align:right;font-weight:800;color:var(--gold)}
+#abox input[type=range]{flex:1;accent-color:#ffd23f;height:32px}
+#abox small{display:block;margin-top:6px;color:#ffffffaa;font-size:11.5px}
+#bAjusH,#bAjusI{background:#ffffff22;border:1px solid #ffffff40;border-radius:12px;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#bAjusI{display:block;width:100%;margin-top:10px;padding:11px;font-size:15px}
 #colec{position:fixed;inset:0;z-index:9;background:#12062af0;display:flex;align-items:center;justify-content:center;padding:10px}
 #cbox{width:100%;max-width:640px;max-height:92vh;overflow:auto;background:linear-gradient(#35176e,#1d0b40);border:1px solid #ffffff30;border-radius:18px;padding:12px}
 #chead{display:flex;justify-content:space-between;align-items:center;font-size:18px;color:var(--gold);margin-bottom:8px}
@@ -194,6 +207,7 @@ body.en-tienda #bSalirJ{display:none}
   <div class="it"><span>⭐ Récord</span><b id="rec">0</b></div>
   <button id="bTienda" aria-label="Tienda">🛒<i id="bdg" hidden>!</i></button>
   <button id="bSon" aria-label="Sonido">🔊</button>
+  <button id="bAjusH" aria-label="Ajustes">⚙️</button>
   <button id="bRei" aria-label="Reiniciar">⟳</button>
 </div>
 <div id="sel"></div>
@@ -213,11 +227,12 @@ body.en-tienda #bSalirJ{display:none}
     <p>Cada peluche te da monedas. Con ellas, <b>Rulo</b>, el vendedor del arcade, te vende <b>más suerte</b> (peluches más raros) y <b>videojuegos nuevos</b>.</p>
     <p class="pc">En la compu: W A S D para caminar, mouse para mirar, E para usar.</p>
     <button class="btn" id="bJugar">▶ Jugar</button>
+    <button id="bAjusI">⚙️ Ajustes: calidad y música</button>
   </div>
 </div>
 
 <div id="mundo" hidden>
-  <div id="mtop"><div class="it">🪙 <span id="mbal">0</span><span class="mulx" hidden></span></div><button id="bGraf" aria-label="Calidad gráfica">🎨</button></div>
+  <div id="mtop"><div class="it">🪙 <span id="mbal">0</span><span class="mulx" hidden></span></div><button id="bGraf" aria-label="Ajustes">⚙️ Ajustes</button></div>
   <div id="mhint"></div>
   <div id="maviso"></div>
   <button id="bAct" hidden></button>
@@ -229,11 +244,24 @@ body.en-tienda #bSalirJ{display:none}
 <button id="bRenac" hidden>🔁 Renacimiento<small></small></button>
 <div id="renac" hidden><div class="rbox" id="rbox"></div></div>
 <div id="garra" hidden>
-  <div id="gtop"><div class="it">🪙 <span id="gbal">0</span><span class="mulx" hidden></span></div><div class="it" id="gluz">🍀 Suerte 0</div><div class="sp"></div><button id="bColec">📖</button><button id="bSalirG">🚪 Salir</button></div>
+  <div id="gtop"><div class="it">🪙 <span id="gbal">0</span><span class="mulx" hidden></span></div><div class="it" id="gluz">🍀 Suerte 0</div><div class="sp"></div><button id="bAjusG">⚙️</button><button id="bColec">📖</button><button id="bSalirG">🚪 Salir</button></div>
   <div id="gmsg"></div>
   <div id="gctl"><div id="gpad"><button data-d="u">▲</button><button data-d="l">◀</button><button data-d="r">▶</button><button data-d="d">▼</button></div><button id="bBajar">⬇ BAJAR</button></div>
 </div>
 <div id="rv" hidden><div id="rvflash"></div><div id="rvui" hidden><div id="rvr"></div><div id="rvn"></div><div id="rvv"></div><div id="rvnew" hidden>¡NUEVO!</div><button class="btn" id="bRvOk" hidden>Continuar</button></div></div>
+<div id="ajustes" hidden><div id="abox">
+  <h2>⚙️ Ajustes</h2>
+  <h3>🎨 Calidad gráfica</h3>
+  <div class="seg" id="aCal"><button data-q="0">Normal</button><button data-q="1">Alto</button><button data-q="2">Ultra</button></div>
+  <small>Si el juego va lento, probá con Normal.</small>
+  <h3>🎵 Música</h3>
+  <div class="seg"><button class="tg" id="aMus">Música: Sí</button></div>
+  <div class="vol"><span style="min-width:auto">🔈</span><input type="range" id="aVol" min="0" max="100" step="5"><span id="aVolN">70%</span></div>
+  <small>Subí o bajá el volumen de la música.</small>
+  <h3>🔊 Efectos de sonido</h3>
+  <div class="seg"><button class="tg" id="aFx">Efectos: Sí</button></div>
+  <div class="seg" style="margin-top:16px"><button id="bCerrarA">✔ Listo</button></div>
+</div></div>
 <div id="colec" hidden><div id="cbox"><div id="chead"><b>📖 Colección <span id="ctot"></span></b><button id="bCerrarC">✕</button></div><div id="cprob"></div><div id="clista"></div></div></div>
 <div id="mj" hidden>
   <canvas id="mjc"></canvas>
@@ -284,7 +312,7 @@ const LLUVIA_PRECIO = 40;
 const FRASES = ['¡Pasá, pasá! Tengo monedas que no vas a encontrar en ningún otro lado.','Las gemas brillan más que mi barba, ¡mirá!','Esta de diamante… la más cara que tengo.','¡Llevá algo, que las monedas no se tiran solas!','Buen día, campeón. ¿Qué te muestro?'];
 
 /* ======== Estado ======== */
-let balance = 25, ganadas = 0, record = 0, sonido = true;
+let balance = 25, ganadas = 0, record = 0, sonido = true, musOn = true, volMus = .7;
 let coins = [], tiempoPush = 0, gratisT = 8, comboN = 0, comboT = 0, proxLluvia = 40;
 let aimX = 0, jugando = false, lluviaCola = [], lluvias = 0;
 let sel = 'bronce', tiendaAbierta = false;
@@ -305,11 +333,11 @@ function cargarJuego(){
   proxLluvia = 40; lluvias = 0; while(proxLluvia <= ganadas) proxLluvia += 60 + 20*(++lluvias);
 }
 function guardarJuego(){ try{ localStorage.setItem(KEY, JSON.stringify({bal:balance, gan:ganadas, unl, ups, sel, jue, luz, col:colec, ren, v2:1})); }catch(e){} }
-try{ record = +localStorage.getItem('monedas_rec')||0; sonido = localStorage.getItem('monedas_son')!=='0'; }catch(e){}
+try{ record = +localStorage.getItem('monedas_rec')||0; sonido = localStorage.getItem('monedas_son')!=='0'; musOn = localStorage.getItem('monedas_mus')!=='0'; const vm = localStorage.getItem('monedas_vmus'); if(vm !== null && +vm >= 0 && +vm <= 1) volMus = +vm; }catch(e){}
 
 /* ======== Three ======== */
 /* Actualización automática: si hay una versión más nueva online, la carga sola */
-const BUILD = 'v211';
+const BUILD = 'v212';
 try{
   fetch(location.pathname, {cache:'no-store'}).then(r=>r.text()).then(t=>{
     const m = /const BUILD = '([^']+)'/.exec(t); if(!m || m[1] === BUILD) return;
@@ -582,10 +610,10 @@ function tickMus(){
   while(MUS.t < ac.currentTime + .18){ musPaso(MUS.t, MUS.paso); MUS.t += PASO_MUS; MUS.paso++; }
 }
 function iniciarMusica(){
-  if(!sonido || MUS.on) return;
+  if(!musOn || MUS.on) return;
   try{
     ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume();
-    MUS.master = ac.createGain(); MUS.master.gain.setValueAtTime(0.0001, ac.currentTime); MUS.master.gain.linearRampToValueAtTime(.75, ac.currentTime+2.5); MUS.master.connect(ac.destination);
+    MUS.master = ac.createGain(); MUS.master.gain.setValueAtTime(0.0001, ac.currentTime); MUS.master.gain.linearRampToValueAtTime(Math.max(.0001, volMus), ac.currentTime+2.5); MUS.master.connect(ac.destination);
     MUS.eco = ac.createGain(); MUS.eco.gain.value = .32; const dl = ac.createDelay(1); dl.delayTime.value = PASO_MUS*3; const fb = ac.createGain(); fb.gain.value = .35;
     MUS.eco.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(MUS.master);
     const n = ac.sampleRate, b = ac.createBuffer(1, n, n), d = b.getChannelData(0); for(let i=0;i<n;i++) d[i] = Math.random()*2-1; MUS.ruido = b;
@@ -1281,7 +1309,7 @@ addEventListener('keydown', e=>{
   else if(e.key===' ' || e.key==='Enter'){ e.preventDefault(); tiroJugador(); }
 });
 
-$('bSon').onclick = ()=>{ sonido = !sonido; try{ localStorage.setItem('monedas_son', sonido?'1':'0'); }catch(e){} pintarSon(); if(sonido){ sCombo(); iniciarMusica(); } else pararMusica(); };
+$('bSon').onclick = ()=>{ sonido = !sonido; try{ localStorage.setItem('monedas_son', sonido?'1':'0'); }catch(e){} pintarSon(); pintarAjustes(); if(sonido) sCombo(); };
 $('bRei').onclick = ()=>{
   if(!confirm('¿Empezar de nuevo? Se reinicia la mesa y tus monedas (las compras de la tienda y el récord se guardan).')) return;
   for(const c of coins) scene.remove(c.m);
@@ -1678,7 +1706,7 @@ function aplicarCalidad(){
   if(MW.polvo) MW.polvo.visible = q >= 2;
   if(MW.contacto) for(const m of MW.contacto) m.visible = q >= 1;
   renderer.shadowMap.needsUpdate = true;
-  const b = $('bGraf'); if(b) b.textContent = '🎨 '+CAL_N[q];
+  if(typeof pintarAjustes === 'function') pintarAjustes();
   CAL.sf = 0; CAL.frames = -60; CAL.acum = 0;
 }
 function calMonitor(dt){
@@ -1687,7 +1715,7 @@ function calMonitor(dt){
   CAL.acum += dt; CAL.frames++;
   if(CAL.frames >= 90){ const avg = CAL.acum/CAL.frames; CAL.acum = 0; CAL.frames = 0; if(avg > .042 && CAL.q > 0){ CAL.q--; aplicarCalidad(); } }
 }
-function cambiarCalidad(){ CAL.q = (CAL.q + 2) % 3; CAL.manual = true; try{ localStorage.setItem('monedas_q', String(CAL.q)); }catch(e){} aplicarCalidad(); }
+function ponerCalidad(q){ CAL.q = q; CAL.manual = true; try{ localStorage.setItem('monedas_q', String(CAL.q)); }catch(e){} aplicarCalidad(); }
 
 /* ---- Sol de las ventanas, sombras y detalles del salón ---- */
 function luzSolar(){
@@ -2976,7 +3004,25 @@ $('bColec').onclick = abrirColec;
 $('gluz').onclick = abrirColec;
 $('bCerrarC').onclick = ()=>{ $('colec').hidden = true; };
 $('bRenac').onclick = abrirRenac;
-$('bGraf').onclick = cambiarCalidad; $('bGraf').addEventListener('pointerdown', e=>e.stopPropagation()); $('bGraf').addEventListener('touchstart', e=>e.stopPropagation(), {passive:true});
+/* ---- Menú de ajustes ---- */
+function pintarAjustes(){
+  const q = CAL.q; document.querySelectorAll('#aCal button').forEach(b=>b.classList.toggle('on', +b.dataset.q === q));
+  $('aMus').textContent = 'Música: '+(musOn ? 'Sí' : 'No'); $('aMus').classList.toggle('on', musOn);
+  $('aFx').textContent = 'Efectos: '+(sonido ? 'Sí' : 'No'); $('aFx').classList.toggle('on', sonido);
+  $('aVol').value = Math.round(volMus*100); $('aVolN').textContent = Math.round(volMus*100)+'%'; $('aVol').disabled = !musOn;
+}
+function guardarSon(){ try{ localStorage.setItem('monedas_son', sonido?'1':'0'); localStorage.setItem('monedas_mus', musOn?'1':'0'); localStorage.setItem('monedas_vmus', String(volMus)); }catch(e){} }
+function abrirAjustes(){ pintarAjustes(); $('ajustes').hidden = false; }
+function cerrarAjustes(){ $('ajustes').hidden = true; }
+document.querySelectorAll('#aCal button').forEach(b=>{ b.onclick = ()=>{ ponerCalidad(+b.dataset.q); }; });
+$('aMus').onclick = ()=>{ musOn = !musOn; guardarSon(); if(musOn) iniciarMusica(); else pararMusica(); pintarAjustes(); };
+$('aFx').onclick = ()=>{ sonido = !sonido; guardarSon(); pintarSon(); pintarAjustes(); if(sonido) sCombo(); };
+$('aVol').oninput = ()=>{ volMus = +$('aVol').value/100; guardarSon(); $('aVolN').textContent = Math.round(volMus*100)+'%'; if(MUS.on && MUS.master && ac){ try{ MUS.master.gain.cancelScheduledValues(ac.currentTime); MUS.master.gain.setTargetAtTime(Math.max(.0001, volMus), ac.currentTime, .05); }catch(e){} } };
+$('bCerrarA').onclick = cerrarAjustes;
+$('ajustes').addEventListener('pointerdown', e=>{ if(e.target === $('ajustes')) cerrarAjustes(); e.stopPropagation(); });
+for(const id of ['bGraf','bAjusH','bAjusI','bAjusG']){ const el = $(id); el.onclick = abrirAjustes; el.addEventListener('pointerdown', e=>e.stopPropagation()); el.addEventListener('touchstart', e=>e.stopPropagation(), {passive:true}); }
+addEventListener('keydown', e=>{ if(e.key === 'Escape' && !$('ajustes').hidden){ cerrarAjustes(); e.stopImmediatePropagation(); } }, true);
+pintarAjustes();
 $('bRvOk').onclick = cerrarReveal;
 addEventListener('keydown', e=>{
   if(modo === 'garra' && !e.repeat || (modo === 'garra' && e.key.startsWith('Arrow'))){
