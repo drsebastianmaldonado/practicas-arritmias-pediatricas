@@ -1771,6 +1771,57 @@ function ponerModeloMundo(){
   afinarMateriales(); renderer.shadowMap.needsUpdate = true;
 }
 
+/* ---- Vendedor 3D (persona) ---- */
+const VEND3D = {prom:null, datos:null, fin:false};
+function cargarVendedor(){
+  if(VEND3D.prom) return VEND3D.prom;
+  VEND3D.prom = fetch('vendedor/villa.bin').then(r=>{ if(!r.ok) throw new Error('villa'); return r.arrayBuffer(); }).then(buf=>{
+    const dv = new DataView(buf), n = dv.getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n;
+    const tl = new THREE.TextureLoader(), tx = (f, srgb) => { const t = tl.load('vendedor/'+f); if(srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+    const M = (c, nrm, o) => new THREE.MeshStandardMaterial(Object.assign({map:tx(c, true), normalMap: nrm ? tx(nrm) : null, roughness:.7, metalness:0}, o||{}));
+    const mats = {
+      AvatarBody: M('cuerpo.jpg','cuerpo_n.jpg',{roughness:.62}), AvatarHead: M('cabeza.jpg','cabeza_n.jpg',{roughness:.55}),
+      AvatarLeftEyeball: M('ojos.jpg',null,{roughness:.12}), AvatarRightEyeball: M('ojos.jpg',null,{roughness:.12}),
+      glasses: new THREE.MeshStandardMaterial({color:0x14161c, roughness:.15, metalness:.4, transparent:true, opacity:.4, depthWrite:false, side:THREE.DoubleSide}),
+      outfit_bottom: M('pantalon.jpg','pantalon_n.jpg',{roughness:.9}), outfit_shoes: M('zapatillas.jpg','zapatillas_n.jpg',{roughness:.7}), outfit_top: M('buzo.jpg','buzo_n.jpg',{roughness:.95})
+    };
+    const piezas = [];
+    for(const r of meta.mesh){
+      let o = base + r.o; const nv = r.nv, A = (T, cnt, size) => { const a = new T(buf.slice(o, o + cnt*size)); o += cnt*size; return a; };
+      const q = A(Uint16Array, nv*3, 2), ni = A(Int8Array, nv*3, 1), ui = A(Uint16Array, nv*2, 2), ix = A(Uint16Array, r.ni, 2);
+      const p = new Float32Array(nv*3), nr = new Float32Array(nv*3), uv = new Float32Array(nv*2);
+      for(let i=0;i<nv;i++){ for(let k=0;k<3;k++){ p[i*3+k] = r.mn[k] + q[i*3+k]/65535*r.sc[k]; nr[i*3+k] = ni[i*3+k]/127; } uv[i*2] = ui[i*2]/65535; uv[i*2+1] = ui[i*2+1]/65535; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p,3)); g.setAttribute('normal', new THREE.BufferAttribute(nr,3)); g.setAttribute('uv', new THREE.BufferAttribute(uv,2)); g.setIndex(new THREE.BufferAttribute(ix,1));
+      if(r.morph){
+        const mp = [], mn = [];
+        for(let k=0;k<2;k++){ const dp = A(Float32Array, nv*3, 4), nk = A(Int8Array, nv*3, 1), dn = new Float32Array(nv*3); for(let i=0;i<nv*3;i++) dn[i] = nk[i]/127 - nr[i]; mp.push(new THREE.BufferAttribute(dp,3)); mn.push(new THREE.BufferAttribute(dn,3)); }
+        g.morphAttributes.position = mp; g.morphAttributes.normal = mn; g.morphTargetsRelative = true;
+      }
+      piezas.push({n:r.n, g, m:mats[r.m] || mats.AvatarBody, morph:!!r.morph});
+    }
+    VEND3D.datos = piezas; return piezas;
+  }).catch(e=>null).then(d=>{ VEND3D.fin = true; return d; });
+  return VEND3D.prom;
+}
+cargarVendedor();
+function crearVendedor3D(){
+  const g = new THREE.Group(), cab = new THREE.Group(), cuerpo = new THREE.Group(); cab.position.set(0, 1.5, 0); cuerpo.add(cab); g.add(cuerpo);
+  const morphs = [];
+  for(const pz of VEND3D.datos){
+    const m = new THREE.Mesh(pz.g, pz.m); m.castShadow = true; m.frustumCulled = false;
+    if(/Head|Eyeball|glasses/.test(pz.n)){ m.position.y = -1.5; cab.add(m); } else cuerpo.add(m);
+    if(pz.morph) morphs.push(m);
+  }
+  g.scale.setScalar(.95); g.userData = {cab, cuerpo, morphs, onda:0, nuevo:true, lids:[], brazoD:{rotation:{z:0}}};
+  return g;
+}
+function ponerVendedor(){
+  const v = MW.vend; if(!v || v.userData.nuevo || !VEND3D.datos) return;
+  const nuevo = crearVendedor3D(); while(v.children.length) v.remove(v.children[0]);
+  v.add(nuevo); Object.assign(v.userData, nuevo.userData);
+  if(typeof afinarMateriales === 'function'){ afinarMateriales(); renderer.shadowMap.needsUpdate = true; }
+}
+
 /* ---- Construcción del salón ---- */
 function construirMundo(){
   if(MW.built) return; MW.built = true;
@@ -1838,7 +1889,7 @@ function construirMundo(){
     const tag = new THREE.Mesh(new THREE.PlaneGeometry(.34,.14), new THREE.MeshBasicMaterial({map:texLetrero('🪙 '+JUEGOS[id].precio, '#ffd23f', 256, 100)})); tag.position.set(W-2.0, 1.2, z); tag.rotation.y = -Math.PI/2; tag.position.x = W-2.7; tag.position.y = 1.19; escW.add(tag);
     m.userData.tag = tag; if(jue[id]) abrirGabinete(id);
   });
-  const rulo = crearRulo(); rulo.position.set(W-1.2, 0, 0); rulo.rotation.y = -Math.PI/2; escW.add(rulo); MW.vend = rulo;
+  const rulo = crearRulo(); rulo.position.set(W-1.2, 0, 0); rulo.rotation.y = -Math.PI/2; escW.add(rulo); MW.vend = rulo; ponerVendedor(); cargarVendedor().then(ponerVendedor);
   const vh = new THREE.Mesh(new THREE.SphereGeometry(1.2,8,8), new THREE.MeshBasicMaterial({visible:false})); vh.position.set(0,1.1,0); rulo.add(vh);
   // luz de la tienda
   const lt = new THREE.PointLight(0xffd27a, 20, 8); lt.position.set(W-3.5, 3.2, 0); escW.add(lt);
@@ -1887,7 +1938,7 @@ function animarMundo(dt){
   if(modo==='vend'){
     camW.position.lerp(new THREE.Vector3(5.5, 1.55, .05), 1-Math.exp(-dt*5));
     MW.lookT += (1-MW.lookT)*Math.min(1, dt*5);
-    const dir = new THREE.Vector3(9-1.2-camW.position.x, 1.0-camW.position.y, -camW.position.z).normalize();
+    const dir = new THREE.Vector3(9-1.2-camW.position.x, (MW.vend.userData.nuevo ? 1.42 : 1.0)-camW.position.y, -camW.position.z).normalize();
     camW.rotation.y = Math.atan2(-dir.x, -dir.z); camW.rotation.x = Math.asin(dir.y);
   }else{
     camW.position.set(jug.x, 1.62 + Math.sin(jug.bob)*.035, jug.z);
@@ -1900,6 +1951,7 @@ function animarMundo(dt){
   u.cab.rotation.x = Math.sin(t*1.5)*.03;
   u.brazoD.rotation.z = .12 + ((MW.salto>.05 || (modo!=='vend' && Math.sin(t*.9) > .8)) ? 1.9 + Math.sin(t*14)*.25 : 0);
   const cerr = (t % 3.8) > 3.68; for(const l of u.lids) l.rotation.x = cerr ? 1.4 : -1.3;
+  if(u.nuevo){ const obj = (MW.salto > .05 || (modo !== 'vend' && Math.sin(t*.9) > .8)) ? 1 : 0; u.onda += (obj - u.onda)*Math.min(1, dt*7); const ph = (Math.sin(t*11) + 1)/2; for(const m of u.morphs){ m.morphTargetInfluences[0] = u.onda*(1-ph); m.morphTargetInfluences[1] = u.onda*ph; } u.cuerpo.scale.y = 1 + Math.sin(t*1.7)*.004; }
   animarDeco(t);
   { const u = MW.pusher.userData, c = u.claw; if(u.nuevo) c.position.set(Math.sin(t*.45)*.28, -Math.pow(Math.max(0, Math.sin(t*.4+1)), 2)*.55, Math.sin(t*.31)*.22); else { c.position.x = Math.sin(t*.45)*.35; c.position.y = 1.9 - Math.pow(Math.max(0, Math.sin(t*.4+1)), 2)*.7; } }
   for(const id in MW.mini){ MW.mini[id].rotation.y = -Math.PI/2 + Math.sin(t*.8 + id.length)*.12; }
