@@ -1625,7 +1625,7 @@ function renderMundo(){
 let avisoT = 0;
 function avisoMundo(txt){ const e = $('maviso'); e.textContent = txt; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
 function mundoHud(){
-  if($('mbal')) $('mbal').textContent = balance;
+  if($('mbal')) $('mbal').textContent = balance.toLocaleString('es-AR');
   let nuevo = false; for(const id of ORDEN_J) if(!jue[id] && balance >= JUEGOS[id].precio) nuevo = true;
   const h = $('mhint'); if(h) h.classList.toggle('nuevo', nuevo);
   if(nuevo && h) h.textContent = '🛒 ¡Ya podés comprar un videojuego nuevo! Andá a la tienda (a la derecha).';
@@ -1887,12 +1887,12 @@ $('vlista').addEventListener('click', e=>{ const b = e.target.closest('[data-com
    ====================================================================== */
 const RAR = [
   {n:'Común',      v:25,    col:'#a7afba', hex:0xa7afba},
-  {n:'Poco común', v:60,    col:'#3fd05f', hex:0x3fd05f},
-  {n:'Raro',       v:225,   col:'#2457d6', hex:0x2457d6},
-  {n:'Épico',      v:700,   col:'#7a34d0', hex:0x7a34d0},
-  {n:'Mítico',     v:2500,  col:'#e0243f', hex:0xe0243f},
-  {n:'Legendario', v:12500,  col:'#ffd21a', hex:0xffd21a},
-  {n:'Exótico',    v:125000, col:'#5fe3ff', hex:0x5fe3ff}
+  {n:'Poco común', v:100,    col:'#3fd05f', hex:0x3fd05f},
+  {n:'Raro',       v:450,   col:'#2457d6', hex:0x2457d6},
+  {n:'Épico',      v:2500,   col:'#7a34d0', hex:0x7a34d0},
+  {n:'Mítico',     v:15000,  col:'#e0243f', hex:0xe0243f},
+  {n:'Legendario', v:100000,  col:'#ffd21a', hex:0xffd21a},
+  {n:'Exótico',    v:1000000, col:'#5fe3ff', hex:0x5fe3ff}
 ];
 const SUERTE_MAX = 25, COSTO_INTENTO = 0;
 const costoSuerte = L => Math.round(60*Math.pow(1.25, L)/5)*5;
@@ -2095,7 +2095,7 @@ function salirGarra(){
   $('garra').hidden = true; $('colec').hidden = true; entrarMundo(); jug.x = 0; jug.z = -3.9; jug.yaw = Math.PI; jug.pitch = 0;
 }
 function garraHud(){
-  $('gbal').textContent = balance; $('gluz').textContent = '🍀 Suerte '+luz;
+  $('gbal').textContent = balance.toLocaleString('es-AR'); $('gluz').textContent = '🍀 Suerte '+luz;
   const gratis = balance < COSTO_INTENTO;
   $('bBajar').innerHTML = '⬇ BAJAR<small>'+(COSTO_INTENTO ? (gratis ? '¡intento gratis!' : '🪙 '+COSTO_INTENTO) : '¡gratis!')+'</small>';
   $('bBajar').disabled = G.fase !== 'mover';
@@ -2250,7 +2250,7 @@ function flashRV(color, dur){ const f = $('rvflash'); f.style.background = color
 function mostrarTextoRV(){
   const r = RV.rar, e = $('rvui'); e.hidden = false; e.className = 'on r'+r;
   $('rvr').textContent = RAR[r].n.toUpperCase(); $('rvr').setAttribute('data-t', RAR[r].n.toUpperCase());
-  $('rvn').textContent = RV.def[0]; $('rvv').textContent = '+ '+RV.val+' 🪙'; $('rvnew').hidden = !RV.nuevo;
+  $('rvn').textContent = RV.def[0]; $('rvv').textContent = '+ '+RV.val.toLocaleString('es-AR')+' 🪙'; $('rvnew').hidden = !RV.nuevo;
   RV.textoOk = true; $('rvr').style.color = r<6 ? RAR[r].col : '';
 }
 function animarReveal(dt){
@@ -2329,7 +2329,7 @@ function abrirColec(){
   let h = '', tot = 0, have = 0;
   PEL.forEach((lista, ri)=>{
     let n = 0; lista.forEach((d,i)=>{ if(colec[ri+'_'+i]) n++; }); tot += lista.length; have += n;
-    h += '<div class="crar"><div class="chd" style="color:'+RAR[ri].col+'"><b>'+RAR[ri].n+'</b> <span>'+n+'/'+lista.length+' · vale 🪙 '+RAR[ri].v+'</span></div><div class="cgr">';
+    h += '<div class="crar"><div class="chd" style="color:'+RAR[ri].col+'"><b>'+RAR[ri].n+'</b> <span>'+n+'/'+lista.length+' · vale 🪙 '+RAR[ri].v.toLocaleString('es-AR')+'</span></div><div class="cgr">';
     lista.forEach((d,i)=>{ const k = ri+'_'+i, c = colec[k]|0; h += '<div class="cpe'+(c?'':' no')+'" style="border-color:'+RAR[ri].col+'">'+(prevPel[k]?'<img src="'+prevPel[k]+'" alt="">':'<span class="cq">🧸</span>')+'<small>'+(c ? d[0]+(c>1?' ×'+c:'') : '???')+'</small></div>'; });
     h += '</div></div>';
   });
