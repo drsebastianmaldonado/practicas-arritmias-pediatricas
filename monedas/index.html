@@ -309,7 +309,7 @@ try{ record = +localStorage.getItem('monedas_rec')||0; sonido = localStorage.get
 
 /* ======== Three ======== */
 /* Actualización automática: si hay una versión más nueva online, la carga sola */
-const BUILD = 'v210';
+const BUILD = 'v211';
 try{
   fetch(location.pathname, {cache:'no-store'}).then(r=>r.text()).then(t=>{
     const m = /const BUILD = '([^']+)'/.exec(t); if(!m || m[1] === BUILD) return;
@@ -536,6 +536,70 @@ function sCobro(v){
   tono(988,.1,'square',.03); tono(v>=5?1760:1319,.22,'square',.03,.07);
 }
 const sCombo = ()=>{ tono(660,.1,'triangle',.07); tono(880,.1,'triangle',.07,.09); tono(1320,.25,'triangle',.07,.18); };
+
+/* ======== Música de fondo (estilo simulador, generada en vivo, sin archivos) ======== */
+const MUS = {on:false, t:0, paso:0, timer:null, master:null, ruido:null};
+const BPM_MUS = 108, PASO_MUS = 60/BPM_MUS/4;
+const mf = n => 440*Math.pow(2, (n-69)/12);
+const ACORDES = [[60,64,67,48],[57,60,64,45],[53,57,60,41],[55,59,62,43]];
+const MELO = [
+  [[0,76],[3,79],[6,76],[8,74],[10,72],[12,74]], [[0,72],[3,76],[6,81],[8,79],[12,76]], [[0,77],[3,76],[6,72],[8,74],[12,72]], [[0,74],[3,79],[6,83],[8,79],[10,74],[12,71]],
+  [[0,79],[2,76],[4,79],[8,84],[12,79]], [[0,81],[3,79],[6,76],[8,72],[12,76]], [[0,77],[4,81],[8,84],[10,81],[12,77]], [[0,83],[3,79],[6,74],[8,79],[12,74]]
+];
+function musNota(f, t, dur, tipo, vol, filtro, eco){
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t+.012); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  let nodo = o; if(filtro){ const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = filtro; o.connect(lp); nodo = lp; }
+  nodo.connect(g); g.connect(MUS.master); if(eco) g.connect(MUS.eco); o.start(t); o.stop(t+dur+.05);
+}
+function musPad(notas, t, dur){
+  for(const n of notas) for(const d of [-7, 7]){
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = mf(n); o.detune.value = d;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(.022, t+.35); g.gain.linearRampToValueAtTime(.015, t+dur*.7); g.gain.linearRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(MUS.master); o.start(t); o.stop(t+dur+.05);
+  }
+}
+function musRuido(t, dur, tipo, freq, vol){
+  const s = ac.createBufferSource(); s.buffer = MUS.ruido; const f = ac.createBiquadFilter(); f.type = tipo; f.frequency.value = freq; const g = ac.createGain();
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t+dur); s.connect(f); f.connect(g); g.connect(MUS.master); s.start(t, Math.random()*.5); s.stop(t+dur+.02);
+}
+function musBombo(t){
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(48, t+.13);
+  g.gain.setValueAtTime(.34, t); g.gain.exponentialRampToValueAtTime(0.0001, t+.2); o.connect(g); g.connect(MUS.master); o.start(t); o.stop(t+.25);
+}
+function musPaso(t, p){
+  const st = p % 16, bar = Math.floor(p/16) % 8, ac4 = ACORDES[bar % 4];
+  if(st === 0) musPad(ac4.slice(0,3), t, PASO_MUS*16);
+  if(st === 0 || st === 8) musBombo(t); if(st === 10 && bar % 2) musBombo(t);
+  if(st === 4 || st === 12){ musRuido(t, .13, 'bandpass', 1900, .1); }
+  if(st % 2 === 0) musRuido(t, st === 14 ? .16 : .045, 'highpass', 7500, st === 14 ? .05 : .035);
+  if([0,3,6,8,11,14].includes(st)){ const n = ac4[3] + ([0,12,0,7,12,7][[0,3,6,8,11,14].indexOf(st)]); musNota(mf(n), t, .24, 'triangle', .13); }
+  const tonos = [ac4[0], ac4[1], ac4[2], ac4[1]]; musNota(mf(tonos[st % 4] + (st % 8 < 4 ? 12 : 24)), t, .13, 'square', st % 4 === 0 ? .03 : .015, 2400, true);
+  for(const [ps, n] of MELO[bar]) if(ps === st) musNota(mf(n), t, .42, 'triangle', .06, 4200, true);
+}
+function tickMus(){
+  if(!MUS.on || !ac) return;
+  while(MUS.t < ac.currentTime + .18){ musPaso(MUS.t, MUS.paso); MUS.t += PASO_MUS; MUS.paso++; }
+}
+function iniciarMusica(){
+  if(!sonido || MUS.on) return;
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume();
+    MUS.master = ac.createGain(); MUS.master.gain.setValueAtTime(0.0001, ac.currentTime); MUS.master.gain.linearRampToValueAtTime(.75, ac.currentTime+2.5); MUS.master.connect(ac.destination);
+    MUS.eco = ac.createGain(); MUS.eco.gain.value = .32; const dl = ac.createDelay(1); dl.delayTime.value = PASO_MUS*3; const fb = ac.createGain(); fb.gain.value = .35;
+    MUS.eco.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(MUS.master);
+    const n = ac.sampleRate, b = ac.createBuffer(1, n, n), d = b.getChannelData(0); for(let i=0;i<n;i++) d[i] = Math.random()*2-1; MUS.ruido = b;
+    MUS.t = ac.currentTime + .1; MUS.paso = 0; MUS.on = true; MUS.timer = setInterval(tickMus, 30);
+  }catch(e){}
+}
+function pararMusica(){
+  if(!MUS.on) return; MUS.on = false; clearInterval(MUS.timer); const m = MUS.master;
+  try{ m.gain.cancelScheduledValues(ac.currentTime); m.gain.setValueAtTime(m.gain.value, ac.currentTime); m.gain.linearRampToValueAtTime(0.0001, ac.currentTime+.4); setTimeout(()=>{ try{ m.disconnect(); }catch(e){} }, 600); }catch(e){}
+}
+document.addEventListener('visibilitychange', ()=>{
+  if(!ac || !MUS.on) return;
+  if(document.hidden){ try{ ac.suspend(); }catch(e){} } else { try{ ac.resume(); MUS.t = ac.currentTime + .1; }catch(e){} }
+});
 
 /* ======== Interfaz ======== */
 const $ = id => document.getElementById(id);
@@ -1217,14 +1281,14 @@ addEventListener('keydown', e=>{
   else if(e.key===' ' || e.key==='Enter'){ e.preventDefault(); tiroJugador(); }
 });
 
-$('bSon').onclick = ()=>{ sonido = !sonido; try{ localStorage.setItem('monedas_son', sonido?'1':'0'); }catch(e){} pintarSon(); if(sonido) sCombo(); };
+$('bSon').onclick = ()=>{ sonido = !sonido; try{ localStorage.setItem('monedas_son', sonido?'1':'0'); }catch(e){} pintarSon(); if(sonido){ sCombo(); iniciarMusica(); } else pararMusica(); };
 $('bRei').onclick = ()=>{
   if(!confirm('¿Empezar de nuevo? Se reinicia la mesa y tus monedas (las compras de la tienda y el récord se guardan).')) return;
   for(const c of coins) scene.remove(c.m);
   coins = []; balance = 25; ganadas = 0; proxLluvia = 40; lluvias = 0; lluviaCola = []; comboN = 0;
   sembrar(); hud();
 };
-$('bJugar').onclick = ()=>{ entrarMundo(); sCombo(); };
+$('bJugar').onclick = ()=>{ entrarMundo(); sCombo(); iniciarMusica(); };
 
 /* ======================================================================
    MUNDO ARCADE: un salón 3D para caminar. Solo se puede entrar a la
@@ -2927,7 +2991,7 @@ addEventListener('keyup', e=>{ const k = e.key.length === 1 ? e.key.toLowerCase(
 /* ======== Arranque ======== */
 cargarJuego(); ajustar(); pintarSon(); sembrar(); hacerPrevias(); actualizarFantasma(); hud();
 requestAnimationFrame(bucle);
-window.__monedas = { CAL, POST, get ren(){return ren}, set ren(v){ren=v}, abrirRenac, G, RV, RAR, PEL, probs, entrarGarra, bajarGarra, get luz(){return luz}, set luz(v){luz=v}, colec, get modo(){return modo}, jug, MW, entrarMundo, entrarMaquina, salirMaquina, abrirVend, comprarJuego, abrirMini, cerrarMini, get jue(){return jue}, get mj(){return mj}, get tienda(){return tienda3d}, camT, get vistaS(){return vistaS}, get vistaV(){return vistaV}, get colsT(){return colsT}, get scrollY(){return scrollY}, get maxScroll(){return maxScroll}, set foco(v){foco=v; if(tienda3d) refrescarTienda();}, get coins(){return coins}, set balance(v){balance=v;hud()}, get sel(){return sel}, get balance(){return balance}, get ganadas(){return ganadas}, tirar, camera, set jugar(v){jugando=v} };
+window.__monedas = { iniciarMusica, musPaso, MUS, PASO_MUS, get ac(){return ac}, set ac(v){ac=v}, CAL, POST, get ren(){return ren}, set ren(v){ren=v}, abrirRenac, G, RV, RAR, PEL, probs, entrarGarra, bajarGarra, get luz(){return luz}, set luz(v){luz=v}, colec, get modo(){return modo}, jug, MW, entrarMundo, entrarMaquina, salirMaquina, abrirVend, comprarJuego, abrirMini, cerrarMini, get jue(){return jue}, get mj(){return mj}, get tienda(){return tienda3d}, camT, get vistaS(){return vistaS}, get vistaV(){return vistaV}, get colsT(){return colsT}, get scrollY(){return scrollY}, get maxScroll(){return maxScroll}, set foco(v){foco=v; if(tienda3d) refrescarTienda();}, get coins(){return coins}, set balance(v){balance=v;hud()}, get sel(){return sel}, get balance(){return balance}, get ganadas(){return ganadas}, tirar, camera, set jugar(v){jugando=v} };
 </script>
 </body>
 </html>
