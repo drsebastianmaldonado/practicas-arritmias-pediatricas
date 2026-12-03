@@ -308,6 +308,17 @@ function guardarJuego(){ try{ localStorage.setItem(KEY, JSON.stringify({bal:bala
 try{ record = +localStorage.getItem('monedas_rec')||0; sonido = localStorage.getItem('monedas_son')!=='0'; }catch(e){}
 
 /* ======== Three ======== */
+/* Actualización automática: si hay una versión más nueva online, la carga sola */
+const BUILD = 'v199';
+try{
+  fetch(location.pathname, {cache:'no-store'}).then(r=>r.text()).then(t=>{
+    const m = /const BUILD = '([^']+)'/.exec(t); if(!m || m[1] === BUILD) return;
+    let ya = ''; try{ ya = sessionStorage.getItem('monedas_rl') || ''; }catch(e){}
+    if(ya === m[1]) return;
+    try{ sessionStorage.setItem('monedas_rl', m[1]); }catch(e){}
+    const u = new URL(location.href); u.searchParams.set('v', m[1]); location.replace(u.href);
+  }).catch(()=>{});
+}catch(e){}
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
@@ -2305,9 +2316,35 @@ function cargarOsito(){
 }
 cargarOsito();
 
+/* ---- Panda 3D ---- */
+const PANDA = {prom:null, partes:null, fin:false};
+function cargarPanda(){
+  if(PANDA.prom) return PANDA.prom;
+  PANDA.prom = fetch('garra3d/panda.bin').then(r=>{ if(!r.ok) throw new Error('panda'); return r.arrayBuffer(); }).then(buf=>{
+    const dv = new DataView(buf), n = dv.getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n;
+    const k = 1.45/meta.sc[1], partes = [];
+    for(const r of meta.mesh){
+      let o = base + r.o; const nv = r.nv;
+      const q = new Uint16Array(buf.slice(o, o + nv*6)); o += nv*6; const ni = new Int8Array(buf.slice(o, o + nv*3)); o += nv*3; const ix = new Uint16Array(buf.slice(o, o + r.ni*2));
+      const p = new Float32Array(nv*3), nr = new Float32Array(nv*3);
+      for(let i=0;i<nv;i++){ for(let a=0;a<3;a++){ p[i*3+a] = meta.mn[a] + q[i*3+a]/65535*meta.sc[a]; nr[i*3+a] = ni[i*3+a]/127; } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p,3)); g.setAttribute('normal', new THREE.BufferAttribute(nr,3)); g.setIndex(new THREE.BufferAttribute(ix,1));
+      g.rotateY(Math.PI/2); g.translate(-(meta.mn[2] + meta.sc[2]/2), -meta.mn[1], (meta.mn[0] + meta.sc[0]/2)); g.scale(k,k,k);
+      const c = new THREE.Color().setRGB(r.col[0], r.col[1], r.col[2], THREE.LinearSRGBColorSpace);
+      const blanco = r.k === 0;
+      const m = blanco ? new THREE.MeshPhysicalMaterial({color:c, roughness:.95, sheen:1, sheenRoughness:.55, sheenColor:new THREE.Color(1,1,1)}) : new THREE.MeshStandardMaterial({color:c, roughness: r.k === 1 ? .9 : .5});
+      partes.push({g, m});
+    }
+    PANDA.partes = partes; return partes;
+  }).catch(e=>null).then(r=>{ PANDA.fin = true; return r; });
+  return PANDA.prom;
+}
+cargarPanda();
+
 function crearPeluche(def, rar, conBrillo){
   let [nom, k, c1, c2, acc] = def; const g = new THREE.Group();
   if(k === 'osito3d' && !OSITO.geoN) k = 'oso';
+  if(k === 'panda' && PANDA.partes){ for(const pt of PANDA.partes){ const m = new THREE.Mesh(pt.g, pt.m); m.castShadow = true; g.add(m); } g.userData = {nombre:nom, rar}; return g; }
   if(k === 'osito3d'){ const m = new THREE.Mesh(OSITO.geoN, OSITO.mat); m.castShadow = true; g.add(m); g.userData = {nombre:nom, rar}; return g; }
   const A = c1==='#rainbow' ? ARCO_M[0] : fur(c1), B = c2==='#rainbow' ? ARCO_M[1] : fur(c2);
   const neg = fur(0x24161a), bla = fur(0xffffff), nar = fur(0xff8a1a), ros = fur(0xff9ab8), oro = new THREE.MeshStandardMaterial({color:0xffc61a, metalness:.8, roughness:.3, emissive:0x553a00, emissiveIntensity:.6});
@@ -2429,7 +2466,7 @@ function construirGarra(){
   for(let zi=0; zi<7; zi++) for(let xi=0; xi<7; xi++){
     const x = -1.85 + xi*.62 + (R()-.5)*.2, z = -1.85 + zi*.62 + (R()-.5)*.2;
     if(x > .3 && z > .7) continue;
-    const def = (n%5 === 2) ? 'osito3d' : ['oso','conejo','gato','pato','rana','pinguino','dino','buho','zorro','unicornio','pulpo','panda'][(n*5+zi)%12];
+    const def = (n%5 === 2) ? 'osito3d' : (n%7 === 3) ? 'panda' : ['oso','conejo','gato','pato','rana','pinguino','dino','buho','zorro','unicornio','pulpo','panda'][(n*5+zi)%12];
     const c1 = pal[(n*3+xi)%pal.length], c2 = pal[(n*7+zi+2)%pal.length];
     const p = crearPeluche(['Peluche', def, c1, c2, ''], 0, false);
     p.scale.setScalar(.62 + R()*.1); p.position.set(x, 0, z); p.rotation.y = R()*6.28; p.rotation.x = (R()-.5)*.25; p.rotation.z = (R()-.5)*.25;
@@ -2453,7 +2490,7 @@ function cercano(){
 }
 function mensajeG(txt){ G.msg = txt; $('gmsg').textContent = txt; $('gmsg').classList.remove('on'); void $('gmsg').offsetWidth; $('gmsg').classList.add('on'); }
 function entrarGarra(){
-  if(!G.built && !(MODELO_GARRA.fin && OSITO.fin)){ avisoMundo('Preparando la máquina…'); Promise.all([cargarModeloGarra(), cargarOsito()]).then(entrarGarra); return; }
+  if(!G.built && !(MODELO_GARRA.fin && OSITO.fin && PANDA.fin)){ avisoMundo('Preparando la máquina…'); Promise.all([cargarModeloGarra(), cargarOsito(), cargarPanda()]).then(entrarGarra); return; }
   construirGarra(); modo = 'garra'; jugando = false;
   document.body.classList.add('en-mundo'); $('mundo').hidden = true; $('garra').hidden = false; ptr.joy = null; $('joy').hidden = true;
   G.fase = 'mover'; G.x = 0; G.z = 0; G.y = Y_ALTO; G.abre = 1; G.dir = {}; garraHud(); ajustarG();
