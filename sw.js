@@ -25,7 +25,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) return;
-  // Las carpetas cirius/ y monedas/ son otros sitios (juegos): el banco no la toca ni la guarda en su caché.
+  // cirius/ (aviso de mudanza del juego) y monedas/ son otros sitios: el banco no los toca ni los guarda en su caché.
   if (req.url.includes('/cirius/') || req.url.includes('/monedas/')) return;
   // Videos: el navegador los pide por tramos (Range) y esas respuestas parciales no se pueden guardar en la caché: los dejamos pasar directo.
   if (req.headers.has('range') || /\.(mp4|webm)(\?|$)/i.test(req.url)) return;
