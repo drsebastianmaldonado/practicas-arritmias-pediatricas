@@ -1726,6 +1726,51 @@ function paredConVentanas(mat, W, D, A){
 }
 function renderMundoPost(){ if(modo === 'mundo' || modo === 'vend'){ renderer.shadowMap.autoUpdate = false; if((CAL.sf++ % 12) === 0) renderer.shadowMap.needsUpdate = true; } }
 
+/* ---- Máquina de peluches (modelo 3D) ---- */
+const MODELO_GARRA = {prom:null, datos:null, fin:false};
+function cargarModeloGarra(){
+  if(MODELO_GARRA.prom) return MODELO_GARRA.prom;
+  MODELO_GARRA.prom = fetch('garra3d/claw.bin').then(r=>{ if(!r.ok) throw new Error('claw.bin'); return r.arrayBuffer(); }).then(buf=>{
+    const dv = new DataView(buf), n = dv.getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n;
+    const tl = new THREE.TextureLoader(), tx = (f, srgb) => { const t = tl.load('garra3d/'+f); if(srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+    const cuerpo = tx('cuerpo.jpg', true), jug = tx('juguetes.jpg', true), rug = tx('rugosidad.jpg'), emi = tx('emision.jpg', true), nor = tx('normal.jpg');
+    const mats = {
+      metal: new THREE.MeshStandardMaterial({map:cuerpo, roughnessMap:rug, roughness:1, metalness:.15, normalMap:nor, emissiveMap:emi, emissive:0xffffff, emissiveIntensity:1.4}),
+      juguete: new THREE.MeshStandardMaterial({map:jug, roughness:.85, metalness:0}),
+      vidrio: new THREE.MeshPhysicalMaterial({color:0xcfeaff, transparent:true, opacity:.14, roughness:.05, metalness:0, clearcoat:1, depthWrite:false, side:THREE.DoubleSide})
+    };
+    const out = {meta, mats, geos:{}};
+    for(const m of meta.mesh){
+      const c = m.c, o = base + m.o, q = new Uint16Array(buf.slice(o, o + c*6)), ni = new Int8Array(buf.slice(o + c*6, o + c*9)), ui = new Uint16Array(buf.slice(o + c*9, o + c*13));
+      const p = new Float32Array(c*3), nr = new Float32Array(c*3), uv = new Float32Array(c*2);
+      for(let i=0;i<c;i++){ for(let k=0;k<3;k++){ p[i*3+k] = meta.mn[k] + q[i*3+k]/65535*meta.sc[k]; nr[i*3+k] = ni[i*3+k]/127; } uv[i*2] = ui[i*2]/65535; uv[i*2+1] = ui[i*2+1]/65535; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p,3)); g.setAttribute('normal', new THREE.BufferAttribute(nr,3)); g.setAttribute('uv', new THREE.BufferAttribute(uv,2));
+      out.geos[m.n] = {g, m:m.m};
+    }
+    MODELO_GARRA.datos = out; return out;
+  }).catch(e=>{ MODELO_GARRA.datos = null; return null; }).then(d=>{ MODELO_GARRA.fin = true; return d; });
+  return MODELO_GARRA.prom;
+}
+function armarModeloGarra(){
+  const d = MODELO_GARRA.datos, g = new THREE.Group(); g.userData.partes = {};
+  for(const n in d.geos){
+    const {g:geo, m} = d.geos[n];
+    const mat = m === 'lambert10' ? d.mats.juguete : m === 'lambert11' ? d.mats.vidrio : d.mats.metal;
+    const mesh = new THREE.Mesh(geo, mat); mesh.name = n; g.add(mesh); g.userData.partes[n] = mesh;
+  }
+  return g;
+}
+
+cargarModeloGarra();
+function ponerModeloMundo(){
+  const mq = MW.pusher; if(!mq || mq.userData.nuevo || !MODELO_GARRA.datos) return;
+  while(mq.children.length) mq.remove(mq.children[0]);
+  const m = armarModeloGarra(); m.position.set(-2.805, 0, 8.25); mq.add(m);
+  mq.scale.setScalar(.85); mq.position.z = -8 + .1 + .93*.85;
+  mq.userData.claw = m.userData.partes.pCylinder57; mq.userData.nuevo = true;
+  afinarMateriales(); renderer.shadowMap.needsUpdate = true;
+}
+
 /* ---- Construcción del salón ---- */
 function construirMundo(){
   if(MW.built) return; MW.built = true;
@@ -1765,8 +1810,8 @@ function construirMundo(){
   for(const [x,c,t] of [[-6,'#2fe0ff','HIGH SCORE'],[6,'#22c56f','1 UP']]){ const p = new THREE.Mesh(new THREE.PlaneGeometry(2.4,.8), new THREE.MeshBasicMaterial({map:texLetrero(t, c, 512, 170)})); p.position.set(x, 3.0, -D+.04); escW.add(p); }
 
   // máquina de monedas
-  const mq = crearGarra('ATRAPA PELUCHES'); mq.scale.setScalar(1.8); mq.position.set(0, 0, -D+1.0); escW.add(mq); MW.pusher = mq;
-  MW.obst.push({x0:-1.5, x1:1.5, z0:-D, z1:-D+1.9});
+  const mq = new THREE.Group(), viejo = crearGarra('ATRAPA PELUCHES'); viejo.scale.setScalar(1.8); mq.add(viejo); mq.userData.claw = viejo.userData.claw; mq.position.set(0, 0, -D+1.0); escW.add(mq); MW.pusher = mq;
+  MW.obst.push({x0:-1.1, x1:1.1, z0:-D, z1:-D+2.2});
   // gabinetes de la pared izquierda
   const zs = {atrapa:-3.6, tragam:0, carrera:3.6};
   for(const id of ORDEN_J){
@@ -1798,7 +1843,7 @@ function construirMundo(){
   // luz de la tienda
   const lt = new THREE.PointLight(0xffd27a, 20, 8); lt.position.set(W-3.5, 3.2, 0); escW.add(lt);
   construirDeco();
-  construirExterior(); sombrasContacto(); polvoSalon(); afinarMateriales();
+  construirExterior(); sombrasContacto(); polvoSalon(); ponerModeloMundo(); afinarMateriales(); cargarModeloGarra().then(ponerModeloMundo);
   try{ const e = entorno(); if(e) escW.environment = e; }catch(err){}
   aplicarCalidad();
   // zonas de interacción
@@ -1856,7 +1901,7 @@ function animarMundo(dt){
   u.brazoD.rotation.z = .12 + ((MW.salto>.05 || (modo!=='vend' && Math.sin(t*.9) > .8)) ? 1.9 + Math.sin(t*14)*.25 : 0);
   const cerr = (t % 3.8) > 3.68; for(const l of u.lids) l.rotation.x = cerr ? 1.4 : -1.3;
   animarDeco(t);
-  { const c = MW.pusher.userData.claw; c.position.x = Math.sin(t*.45)*.35; c.position.y = 1.9 - Math.pow(Math.max(0, Math.sin(t*.4+1)), 2)*.7; }
+  { const u = MW.pusher.userData, c = u.claw; if(u.nuevo) c.position.set(Math.sin(t*.45)*.28, -Math.pow(Math.max(0, Math.sin(t*.4+1)), 2)*.55, Math.sin(t*.31)*.22); else { c.position.x = Math.sin(t*.45)*.35; c.position.y = 1.9 - Math.pow(Math.max(0, Math.sin(t*.4+1)), 2)*.7; } }
   for(const id in MW.mini){ MW.mini[id].rotation.y = -Math.PI/2 + Math.sin(t*.8 + id.length)*.12; }
   // zona cercana
   let mejor = null, md = 1e9;
@@ -2263,7 +2308,7 @@ function hacerPreviasPel(){
 const escG = new THREE.Scene(); escG.background = new THREE.Color(0x1d0b44); escG.fog = new THREE.Fog(0x1d0b44, 18, 40);
 const camG = new THREE.PerspectiveCamera(42, 1, .1, 80);
 const G = {built:false, x:0, z:0, y:4.7, abre:1, fase:'mover', t:0, pile:[], dir:{}, fallos:0, forzar:null, tomado:null, msg:'', msgT:0, ultimo:null};
-const CHUTE = {x:-2.35, z:1.45}, LIM = {x0:-2.55, x1:2.55, z0:-1.45, z1:1.6}, Y_ALTO = 4.7, Y_BAJO = .95, Y_RIEL = 5.4;
+const S_M = 2.6, CHUTE = {x:1.3, z:1.55, y:1.3}, LIM = {x0:-1.8, x1:1.8, z0:-1.8, z1:1.8}, Y_ALTO = 4.6, Y_BAJO = .95, Y_RIEL = 5.3;
 const PAL = ['#ff9ab8','#ffd23f','#8fd3ff','#b8f08a','#ffffff','#c9a6ff','#ffb06a','#ff7a7a'];
 
 function construirGarra(){
@@ -2274,27 +2319,22 @@ function construirGarra(){
   const l2 = new THREE.PointLight(0x7ad8ff, 26, 20); l2.position.set(4,4,5); escG.add(l2);
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x,y,z); escG.add(m); return m; };
   const rosa = matS(0xff5fa8,{roughness:.45,metalness:.2,emissive:0xff5fa8,emissiveIntensity:.18}), osc = matS(0x24104f,{roughness:.6});
-  // piso con textura
-  const tp = cvTex(256,256,(g,w,h)=>{ g.fillStyle='#ffd6ea'; g.fillRect(0,0,w,h); g.fillStyle='#ffb3d6'; for(let y=0;y<4;y++) for(let x=0;x<4;x++) if((x+y)%2) g.fillRect(x*64,y*64,64,64); });
-  tp.wrapS = tp.wrapT = THREE.RepeatWrapping; tp.repeat.set(3,2);
-  add(new THREE.BoxGeometry(6.4,.3,4.6), matS(0xffffff,{map:tp,roughness:.6}), 0,-.15,.05);
-  // fondo y paredes
+  // fondo y la máquina (modelo 3D)
   const fondo = cvTex(256,256,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#3a1a8a'); gr.addColorStop(1,'#7a3cd4'); g.fillStyle=gr; g.fillRect(0,0,w,h); for(let i=0;i<30;i++) estrellita(g, R()*w, R()*h, 3+R()*6, 'rgba(255,255,255,.45)'); });
-  add(new THREE.PlaneGeometry(6.4,5.4), new THREE.MeshBasicMaterial({map:fondo}), 0,2.7,-2.25);
-  for(const s of [-1,1]){ const p = add(new THREE.PlaneGeometry(4.6,5.4), new THREE.MeshBasicMaterial({color:0x8ad8ff,transparent:true,opacity:.1,side:THREE.DoubleSide,depthWrite:false}), s*3.2,2.7,.05); p.rotation.y = Math.PI/2; }
-  // marco
-  for(const x of [-3.2,3.2]) for(const z of [-2.25,2.35]) add(new THREE.BoxGeometry(.16,5.7,.16), rosa, x,2.7,z);
-  for(const z of [-2.25,2.35]) add(new THREE.BoxGeometry(6.56,.18,.16), rosa, 0,5.55,z);
-  for(const x of [-3.2,3.2]) add(new THREE.BoxGeometry(.16,.18,4.76), rosa, x,5.55,.05);
-  add(new THREE.BoxGeometry(6.56,.22,.2), rosa, 0,.1,2.35);
-  // cartel
-  add(new THREE.BoxGeometry(6.6,1.0,1.0), osc, 0,6.2,.05);
-  add(new THREE.PlaneGeometry(6.2,.82), new THREE.MeshBasicMaterial({map:texLetrero('🧸 ATRAPA PELUCHES 🧸','#ff7ad8',1024,160,'#2a0a60')}), 0,6.2,.56);
+  add(new THREE.PlaneGeometry(80,44), new THREE.MeshBasicMaterial({map:fondo, fog:false}), 0,3,-12);
+  const suelo = add(new THREE.PlaneGeometry(40,40), matS(0x24104f,{roughness:.8}), 0,-3.92,0); suelo.rotation.x = -Math.PI/2;
+  if(MODELO_GARRA.datos){
+    const m = armarModeloGarra(), P = m.userData.partes;
+    for(const n in P) if(n === 'pCylinder57' || MODELO_GARRA.datos.geos[n].m === 'lambert10') P[n].visible = false;
+    m.scale.setScalar(S_M); m.position.set(-2.805*S_M, -1.5*S_M, 8.25*S_M); escG.add(m); G.modelo = m;
+  }else{
+    add(new THREE.BoxGeometry(4.8,.3,4.8), matS(0xffd6ea,{roughness:.6}), 0,-.15,0);
+  }
   // zona de premio
-  const anillo = add(new THREE.TorusGeometry(.5,.05,8,32), new THREE.MeshBasicMaterial({color:0x66ffcc}), CHUTE.x,.04,CHUTE.z); anillo.rotation.x = Math.PI/2; G.anillo = anillo;
-  add(new THREE.CylinderGeometry(.45,.45,.04,24), new THREE.MeshBasicMaterial({color:0x0a2a2a}), CHUTE.x,.02,CHUTE.z);
+  const anillo = add(new THREE.TorusGeometry(.5,.05,8,32), new THREE.MeshBasicMaterial({color:0x66ffcc}), CHUTE.x,CHUTE.y+.04,CHUTE.z); anillo.rotation.x = Math.PI/2; G.anillo = anillo;
+  add(new THREE.CylinderGeometry(.45,.45,.04,24), new THREE.MeshBasicMaterial({color:0x0a2a2a}), CHUTE.x,CHUTE.y+.02,CHUTE.z);
   // riel y garra
-  G.riel = add(new THREE.BoxGeometry(6.2,.14,.2), matS(0xcccccc,{metalness:.8,roughness:.3}), 0,Y_RIEL,0);
+  G.riel = add(new THREE.BoxGeometry(4.5,.14,.2), matS(0xcccccc,{metalness:.8,roughness:.3}), 0,Y_RIEL,0);
   G.carro = add(new THREE.BoxGeometry(.5,.22,.4), matS(0x888899,{metalness:.7}), 0,Y_RIEL,0);
   G.cable = add(new THREE.CylinderGeometry(.025,.025,1,6), matS(0x666677), 0,3,0);
   G.cabeza = new THREE.Group(); escG.add(G.cabeza);
@@ -2311,9 +2351,9 @@ function construirGarra(){
   const tipos = []; for(let i=0;i<8;i++){ const ri = i%3; tipos.push(crearPeluche(PEL[ri][i%6], ri, false)); tipos[i].children.forEach(c=>{}); }
   const pal = PAL.map(c=>c);
   let n = 0;
-  for(let zi=0; zi<5; zi++) for(let xi=0; xi<8; xi++){
-    const x = -2.45 + xi*.7 + (R()-.5)*.25, z = -1.5 + zi*.62 + (R()-.5)*.2;
-    if(x < -1.7 && z > .6) continue;
+  for(let zi=0; zi<7; zi++) for(let xi=0; xi<7; xi++){
+    const x = -1.85 + xi*.62 + (R()-.5)*.2, z = -1.85 + zi*.62 + (R()-.5)*.2;
+    if(x > .3 && z > .7) continue;
     const def = ['oso','conejo','gato','pato','rana','pinguino','dino','buho','zorro','unicornio','pulpo','panda'][(n*5+zi)%12];
     const c1 = pal[(n*3+xi)%pal.length], c2 = pal[(n*7+zi+2)%pal.length];
     const p = crearPeluche(['Peluche', def, c1, c2, ''], 0, false);
@@ -2325,8 +2365,8 @@ function construirGarra(){
 function ajustarG(){
   const w = innerWidth, h = innerHeight;
   camG.aspect = w/h; const tanV = Math.tan(camG.fov*Math.PI/360);
-  const dW = 3.9/(tanV*camG.aspect), dH = 4.5/tanV, d = Math.max(dW, dH, 9);
-  const target = new THREE.Vector3(0, 3.1, 0.2), dir = new THREE.Vector3(0, .28, 1).normalize();
+  const dW = 3.2/(tanV*camG.aspect), dH = 5.7/tanV, d = Math.max(dW, dH, 9);
+  const target = new THREE.Vector3(0, 2.9, 0.2), dir = new THREE.Vector3(0, .2, 1).normalize();
   camG.position.copy(target).addScaledVector(dir, d); camG.lookAt(target); camG.updateProjectionMatrix();
 }
 addEventListener('resize', ()=>{ if(G.built) ajustarG(); ajustarR(); });
@@ -2338,6 +2378,7 @@ function cercano(){
 }
 function mensajeG(txt){ G.msg = txt; $('gmsg').textContent = txt; $('gmsg').classList.remove('on'); void $('gmsg').offsetWidth; $('gmsg').classList.add('on'); }
 function entrarGarra(){
+  if(!G.built && !MODELO_GARRA.fin){ avisoMundo('Preparando la máquina…'); cargarModeloGarra().then(entrarGarra); return; }
   construirGarra(); modo = 'garra'; jugando = false;
   document.body.classList.add('en-mundo'); $('mundo').hidden = true; $('garra').hidden = false; ptr.joy = null; $('joy').hidden = true;
   G.fase = 'mover'; G.x = 0; G.z = 0; G.y = Y_ALTO; G.abre = 1; G.dir = {}; garraHud(); ajustarG();
@@ -2387,7 +2428,7 @@ function animarGarra(dt){
   }else if(G.fase === 'soltar'){
     G.t += dt; G.abre = Math.min(1, G.t/.35);
     if(G.t > .35 && G.tomado){ const p = G.tomado; G.tomado = null; const wp = new THREE.Vector3(); p.getWorldPosition(wp); G.cabeza.remove(p); p.position.copy(wp); p.scale.setScalar(.5); escG.add(p); G.cae = {p, vy:0}; }
-    if(G.cae){ G.cae.vy -= 14*dt; G.cae.p.position.y += G.cae.vy*dt; if(G.cae.p.position.y <= .15){ escG.remove(G.cae.p); G.cae = null; G.fase = 'premio'; G.t = 0; tono(200,.15,'triangle',.07); iniciarReveal(); } }
+    if(G.cae){ G.cae.vy -= 14*dt; G.cae.p.position.y += G.cae.vy*dt; if(G.cae.p.position.y <= CHUTE.y + .15){ escG.remove(G.cae.p); G.cae = null; G.fase = 'premio'; G.t = 0; tono(200,.15,'triangle',.07); iniciarReveal(); } }
   }
   // posiciones
   G.riel.position.z = G.z; G.carro.position.set(G.x, Y_RIEL, G.z);
