@@ -1812,7 +1812,7 @@ function crearVendedor3D(){
     if(/Head|Eyeball|glasses/.test(pz.n)){ m.position.y = -1.5; cab.add(m); } else cuerpo.add(m);
     if(pz.morph) morphs.push(m);
   }
-  g.scale.setScalar(.95); g.userData = {cab, cuerpo, morphs, onda:0, nuevo:true, lids:[], brazoD:{rotation:{z:0}}};
+  g.scale.setScalar(1.02); g.userData = {cab, cuerpo, morphs, onda:0, nuevo:true, lids:[], brazoD:{rotation:{z:0}}};
   return g;
 }
 function ponerVendedor(){
