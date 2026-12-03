@@ -1927,7 +1927,7 @@ function update(dt,time){
   /* zombie: animation and movement */
   updPuffs(dt);
   if(zombie&&zombie.root.visible&&!zombie.dead){ zombie.mixer.update(dt); var zr=zombie.root;
-    if(zombie.cover){ var cv=zombie.cover; cv.t+=dt; var cw=cv.t<.2?cv.t/.2:(cv.t<2.2?1:Math.max(0,1-(cv.t-2.2)/.8)); coverEyes(zombie,cw); if(cv.t>3) zombie.cover=null; }
+    if(zombie.cover){ var cv=zombie.cover; cv.t+=dt; var cw=cv.t<.2?cv.t/.2:(cv.t<2.2?1:Math.max(0,1-(cv.t-2.2)/.8)); coverEyes(zombie,cw,cv.t); if(cv.t>3) zombie.cover=null; }
     if(zs){ var zdx=S.px-zr.position.x, zdz=S.pz-zr.position.z, zd=Math.hypot(zdx,zdz)||1;
       if(zs.speed){ zr.position.x+=zdx/zd*zs.speed*dt; zr.position.z+=zdz/zd*zs.speed*dt; }
       if(zs.speed||zs.face) zr.lookAt(S.px,0,S.pz);
@@ -2111,12 +2111,20 @@ function sprayPuff(x,y,z){ if(!puffTex){ puffTex=ct(64,64,function(c){ var g=c.c
 function updPuffs(dt){ for(var i=PUFFS.length-1;i>=0;i--){ var p=PUFFS[i]; p.t+=dt; var k=p.t/p.life; if(k>=1){ scene.remove(p.s); p.s.material.dispose(); PUFFS.splice(i,1); continue; } p.s.position.addScaledVector(p.v,dt); p.s.scale.setScalar(.25+k*.9); p.s.material.opacity=.9*(1-k); } }
 function aimBone(bone,child,T,w){ bone.getWorldPosition(vA); child.getWorldPosition(vB); vB.sub(vA).normalize(); vC.copy(T).sub(vA).normalize(); qA.setFromUnitVectors(vB,vC);
   bone.getWorldQuaternion(qB); qA.multiply(qB); bone.parent.getWorldQuaternion(qB); qB.invert().multiply(qA); bone.quaternion.slerp(qB,w); bone.updateMatrixWorld(true); }
-function coverEyes(Z,w){ var head=zBone(Z,'Head'); if(!head||w<=0) return; var zr=Z.root; zr.updateMatrixWorld(true); head.getWorldPosition(vD);
-  var fw=new THREE.Vector3(0,0,1).applyQuaternion(zr.quaternion), lf=new THREE.Vector3(1,0,0).applyQuaternion(zr.quaternion), sc=zr.scale.y*(Z.real?1.05:1), eyes=vD.clone().addScaledVector(fw,.13*sc).add(new THREE.Vector3(0,.07*sc,0));
-  var neck=zBone(Z,'Neck'); if(neck){ qA.setFromAxisAngle(lf,-.35*w); neck.getWorldQuaternion(qB); qA.multiply(qB); neck.parent.getWorldQuaternion(qB); qB.invert().multiply(qA); neck.quaternion.slerp(qB,w); neck.updateMatrixWorld(true); head.getWorldPosition(vD); eyes=vD.clone().addScaledVector(fw,.13).add(new THREE.Vector3(0,.07,0)); }
-  ['Left','Right'].forEach(function(sd){ var s=sd==='Left'?1:-1, arm=zBone(Z,sd+'Arm'), fore=zBone(Z,sd+'ForeArm'), hand=zBone(Z,sd+'Hand'); if(!arm||!fore||!hand) return; arm.getWorldPosition(vA);
-    var E=vA.clone().add(new THREE.Vector3(0,-.24,0)).addScaledVector(fw,.24).addScaledVector(lf,s*.06), H=eyes.clone().addScaledVector(lf,s*.05).addScaledVector(fw,.06).add(new THREE.Vector3(0,.035,0));
-    aimBone(arm,fore,E,w); aimBone(fore,hand,H,w); }); }
+function rotW(bone,axis,ang){ if(!bone||!ang) return; qA.setFromAxisAngle(axis,ang); bone.getWorldQuaternion(qB); qA.multiply(qB); bone.parent.getWorldQuaternion(qB); qB.invert().multiply(qA); bone.quaternion.copy(qB); bone.updateMatrixWorld(true); }
+/* both palms over the eyes: proper two-bone IK for each arm, a hunched back and a shaking head */
+function coverEyes(Z,w,t){ var head=zBone(Z,'Head'), hips=zBone(Z,'Hips'); if(!head||!hips||w<=0) return; var zr=Z.root; zr.updateMatrixWorld(true);
+  var UP=new THREE.Vector3(0,1,0), fw=new THREE.Vector3(0,0,1).applyQuaternion(zr.quaternion), lf=new THREE.Vector3(1,0,0).applyQuaternion(zr.quaternion);
+  rotW(zBone(Z,'Spine1'),lf,.22*w); rotW(zBone(Z,'Spine2'),lf,.18*w); var neck=zBone(Z,'Neck'); rotW(neck,lf,-.12*w); rotW(neck,UP,Math.sin((t||0)*19)*.28*w);
+  head.getWorldPosition(vD); hips.getWorldPosition(vA); var k=vD.distanceTo(vA)/.62, eye=vD.clone().addScaledVector(UP,.085*k).addScaledVector(fw,.1*k);
+  ['Left','Right'].forEach(function(sd){ var s=sd==='Left'?1:-1, arm=zBone(Z,sd+'Arm'), fore=zBone(Z,sd+'ForeArm'), hand=zBone(Z,sd+'Hand'); if(!arm||!fore||!hand) return;
+    var Sp=arm.getWorldPosition(new THREE.Vector3()), Fp=fore.getWorldPosition(new THREE.Vector3()), Hp=hand.getWorldPosition(new THREE.Vector3()), a=Sp.distanceTo(Fp), b=Fp.distanceTo(Hp);
+    var T=eye.clone().addScaledVector(lf,s*.05*k).addScaledVector(UP,-.09*k).addScaledVector(fw,.07*k), u=T.clone().sub(Sp), d=Math.min(u.length(),(a+b)*.98); u.normalize(); T=Sp.clone().addScaledVector(u,d);
+    var x=(a*a-b*b+d*d)/(2*d), h=Math.sqrt(Math.max(0,a*a-x*x)), pole=UP.clone().multiplyScalar(-1).addScaledVector(lf,s*.7).addScaledVector(fw,-.15); pole.addScaledVector(u,-pole.dot(u)).normalize();
+    var E=Sp.clone().addScaledVector(u,x).addScaledVector(pole,h);
+    aimBone(arm,fore,E,w); aimBone(fore,hand,T,w);
+    var fc=null; hand.children.forEach(function(c){ if(!fc&&c.isBone&&/Middle1/.test(c.name)) fc=c; }); if(!fc) hand.children.forEach(function(c){ if(!fc&&c.isBone) fc=c; });
+    if(fc) aimBone(hand,fc,eye.clone().addScaledVector(UP,.07*k).addScaledVector(fw,.06*k).addScaledVector(lf,s*.035*k),w); }); }
 function startHunt(){ hunt={t:5,z:false}; play('grito',.5,Math.random()<.5?-.7:.7); snd.growl(); showCountdown('¡Un grito! Escondete en un casillero',5); say(TOUCH?'¡Escondete! Apuntá a un casillero y tocá Revisar.':'¡Escondete! Apuntá a un casillero y hacé clic.'); }
 function huntArrive(){ hideCountdown(); if(zone!=='pasillo'&&!S.hidden){ hunt=null; snd.steps(true,-1,1); say('Unos pasos corren por el pasillo… y se alejan.'); return; }
   hunt.z=true; var dir=Math.random()<.5?-1:1, sx=Math.max(1,Math.min(71,S.px+dir*14)); if(Math.abs(sx-S.px)<8){ dir=-dir; sx=Math.max(1,Math.min(71,S.px+dir*14)); }
