@@ -1546,14 +1546,14 @@ function iniciarPost(){
     POST.sc = new THREE.Scene(); POST.sc.add(POST.quad); POST.cam = new THREE.OrthographicCamera(-1,1,1,-1,0,1);
     const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
     const mk = (fs, u) => new THREE.ShaderMaterial({vertexShader:vs, fragmentShader:fs, uniforms:u, depthTest:false, depthWrite:false});
-    POST.mBright = mk('uniform sampler2D tD; uniform float thr; varying vec2 vUv; void main(){ vec3 c = texture2D(tD, vUv).rgb; float l = max(c.r, max(c.g, c.b)); float k = smoothstep(thr, thr+.7, l); gl_FragColor = vec4(c*k, 1.); }', {tD:{value:null}, thr:{value:.9}});
+    POST.mBright = mk('uniform sampler2D tD; uniform float thr; varying vec2 vUv; void main(){ vec3 c = texture2D(tD, vUv).rgb; c = (c == c) ? min(c, vec3(24.)) : vec3(0.); float l = max(c.r, max(c.g, c.b)); float k = smoothstep(thr, thr+.7, l); gl_FragColor = vec4(c*k, 1.); }', {tD:{value:null}, thr:{value:.9}});
     POST.mBlur = mk('uniform sampler2D tD; uniform vec2 dir; varying vec2 vUv; void main(){ vec3 s = texture2D(tD, vUv).rgb*.227027; s += (texture2D(tD, vUv+dir*1.3846).rgb + texture2D(tD, vUv-dir*1.3846).rgb)*.3162162; s += (texture2D(tD, vUv+dir*3.2308).rgb + texture2D(tD, vUv-dir*3.2308).rgb)*.0702703; gl_FragColor = vec4(s, 1.); }', {tD:{value:null}, dir:{value:new THREE.Vector2()}});
     POST.mComp = mk(`uniform sampler2D tS, tB, tC; uniform float uT, uBloom, uExp; uniform vec2 uRes; varying vec2 vUv;
       vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0., 1.); }
       float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
       void main(){
         vec2 d = vUv-.5; float r2 = dot(d,d);
-        vec3 c; c.r = texture2D(tS, vUv + d*r2*.014).r; c.g = texture2D(tS, vUv).g; c.b = texture2D(tS, vUv - d*r2*.014).b;
+        vec3 c; c.r = texture2D(tS, vUv + d*r2*.014).r; c.g = texture2D(tS, vUv).g; c.b = texture2D(tS, vUv - d*r2*.014).b; c = (c == c) ? min(c, vec3(24.)) : vec3(0.);
         c += (texture2D(tB, vUv).rgb*.7 + texture2D(tC, vUv).rgb*1.1)*uBloom;
         c *= 1. - smoothstep(.12, .62, r2*2.1)*.55;
         c = aces(c*uExp);
@@ -2210,7 +2210,7 @@ function tirarRareza(){
   return 0;
 }
 const PEL = [
-  [ ['Osito Café','oso','#a9713c','#e8c898',''], ['Conejito Blanco','conejo','#f6f6f6','#ffc0d6',''], ['Patito Amarillo','pato','#ffd23f','#ff8a1a',''],
+  [ ['Osito Café','osito3d','#a9713c','#e8c898',''], ['Conejito Blanco','conejo','#f6f6f6','#ffc0d6',''], ['Patito Amarillo','pato','#ffd23f','#ff8a1a',''],
     ['Gatito Gris','gato','#9aa3ad','#ececec',''], ['Ranita Verde','rana','#4fc46a','#d4f5c8',''], ['Pingüino Chico','pinguino','#2a3a5a','#ffffff',''] ],
   [ ['Zorrito Naranja','zorro','#ff8a2a','#fff3e0',''], ['Búho Café','buho','#8a5a33','#e0c090',''], ['Panda Bebé','panda','#ffffff','#2a2a33',''],
     ['Dino Verde','dino','#3fae5f','#d6f5a0',''], ['Pulpito Rosa','pulpo','#ff7fb0','#ffc0d8',''], ['Osito Polar','oso','#f4f8ff','#cfe4ff','bufanda'] ],
@@ -2232,8 +2232,31 @@ const fur = (c, o) => new THREE.MeshStandardMaterial(Object.assign({color:c, rou
 function texBrillo(){ return cvTex(128,128,(g,w,h)=>{ const r = g.createRadialGradient(64,64,0,64,64,64); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(.3,'rgba(255,255,255,.55)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0,0,w,h); }); }
 const TEX_BRILLO = texBrillo();
 
+/* ---- Osito 3D ---- */
+const OSITO = {prom:null, geo:null, geoN:null, mat:null, fin:false};
+function cargarOsito(){
+  if(OSITO.prom) return OSITO.prom;
+  OSITO.prom = fetch('garra3d/osito.bin').then(r=>{ if(!r.ok) throw new Error('osito'); return r.arrayBuffer(); }).then(buf=>{
+    const dv = new DataView(buf), n = dv.getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), o = 4 + n, c = meta.nv;
+    const q = new Uint16Array(buf.slice(o, o + c*6)), ni = new Int8Array(buf.slice(o + c*6, o + c*9)), ui = new Uint16Array(buf.slice(o + c*9, o + c*13)), ix = new Uint16Array(buf.slice(o + c*13, o + c*13 + meta.ni*2));
+    const p = new Float32Array(c*3), nr = new Float32Array(c*3), uv = new Float32Array(c*2);
+    for(let i=0;i<c;i++){ for(let k=0;k<3;k++){ p[i*3+k] = meta.mn[k] + q[i*3+k]/65535*meta.sc[k]; nr[i*3+k] = ni[i*3+k]/127; } uv[i*2] = ui[i*2]/65535; uv[i*2+1] = ui[i*2+1]/65535; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p,3)); g.setAttribute('normal', new THREE.BufferAttribute(nr,3)); g.setAttribute('uv', new THREE.BufferAttribute(uv,2)); g.setIndex(new THREE.BufferAttribute(ix,1));
+    OSITO.geo = g; OSITO.meta = meta;
+    const gn = g.clone(); gn.rotateZ(-Math.PI/2); gn.rotateY(-Math.PI/2); gn.computeBoundingBox(); const bb = gn.boundingBox, k = 1.4/(bb.max.y - bb.min.y);
+    gn.translate(-(bb.min.x+bb.max.x)/2, -bb.min.y, -(bb.min.z+bb.max.z)/2); gn.scale(k,k,k); OSITO.geoN = gn;
+    const t = new THREE.TextureLoader().load('garra3d/osito.jpg'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    OSITO.mat = new THREE.MeshStandardMaterial({map:t, roughness:.9, metalness:0, side:THREE.DoubleSide, color:new THREE.Color(1.5,1.5,1.5)});
+    return OSITO;
+  }).catch(e=>null).then(r=>{ OSITO.fin = true; return r; });
+  return OSITO.prom;
+}
+cargarOsito();
+
 function crearPeluche(def, rar, conBrillo){
-  const [nom, k, c1, c2, acc] = def, g = new THREE.Group();
+  let [nom, k, c1, c2, acc] = def; const g = new THREE.Group();
+  if(k === 'osito3d' && !OSITO.geoN) k = 'oso';
+  if(k === 'osito3d'){ const m = new THREE.Mesh(OSITO.geoN, OSITO.mat); m.castShadow = true; g.add(m); g.userData = {nombre:nom, rar}; return g; }
   const A = c1==='#rainbow' ? ARCO_M[0] : fur(c1), B = c2==='#rainbow' ? ARCO_M[1] : fur(c2);
   const neg = fur(0x24161a), bla = fur(0xffffff), nar = fur(0xff8a1a), ros = fur(0xff9ab8), oro = new THREE.MeshStandardMaterial({color:0xffc61a, metalness:.8, roughness:.3, emissive:0x553a00, emissiveIntensity:.6});
   const panda = k==='panda', pingu = k==='pinguino';
@@ -2354,7 +2377,7 @@ function construirGarra(){
   for(let zi=0; zi<7; zi++) for(let xi=0; xi<7; xi++){
     const x = -1.85 + xi*.62 + (R()-.5)*.2, z = -1.85 + zi*.62 + (R()-.5)*.2;
     if(x > .3 && z > .7) continue;
-    const def = ['oso','conejo','gato','pato','rana','pinguino','dino','buho','zorro','unicornio','pulpo','panda'][(n*5+zi)%12];
+    const def = (n%5 === 2) ? 'osito3d' : ['oso','conejo','gato','pato','rana','pinguino','dino','buho','zorro','unicornio','pulpo','panda'][(n*5+zi)%12];
     const c1 = pal[(n*3+xi)%pal.length], c2 = pal[(n*7+zi+2)%pal.length];
     const p = crearPeluche(['Peluche', def, c1, c2, ''], 0, false);
     p.scale.setScalar(.62 + R()*.1); p.position.set(x, 0, z); p.rotation.y = R()*6.28; p.rotation.x = (R()-.5)*.25; p.rotation.z = (R()-.5)*.25;
@@ -2378,7 +2401,7 @@ function cercano(){
 }
 function mensajeG(txt){ G.msg = txt; $('gmsg').textContent = txt; $('gmsg').classList.remove('on'); void $('gmsg').offsetWidth; $('gmsg').classList.add('on'); }
 function entrarGarra(){
-  if(!G.built && !MODELO_GARRA.fin){ avisoMundo('Preparando la máquina…'); cargarModeloGarra().then(entrarGarra); return; }
+  if(!G.built && !(MODELO_GARRA.fin && OSITO.fin)){ avisoMundo('Preparando la máquina…'); Promise.all([cargarModeloGarra(), cargarOsito()]).then(entrarGarra); return; }
   construirGarra(); modo = 'garra'; jugando = false;
   document.body.classList.add('en-mundo'); $('mundo').hidden = true; $('garra').hidden = false; ptr.joy = null; $('joy').hidden = true;
   G.fase = 'mover'; G.x = 0; G.z = 0; G.y = Y_ALTO; G.abre = 1; G.dir = {}; garraHud(); ajustarG();
@@ -2608,7 +2631,7 @@ function animarReveal(dt){
 function cerrarReveal(){
   $('rv').hidden = true; $('rvui').hidden = true; $('garra').hidden = false; modo = 'garra'; G.fase = 'mover'; G.abre = 1; G.y = Y_ALTO; G.x = 0; G.z = 0;
   // reponer un peluche en el montón
-  if(G.pile.length < 36){ const p = crearPeluche(['Peluche', ['oso','conejo','gato','pato','rana','dino'][Math.floor(R()*6)], PAL[Math.floor(R()*8)], PAL[Math.floor(R()*8)], ''], 0, false); p.scale.setScalar(.65); p.position.set((R()-.5)*4.6, 0, -1.4 + R()*2); p.rotation.y = R()*6; escG.add(p); G.pile.push(p); }
+  if(G.pile.length < 36){ const p = crearPeluche(['Peluche', ['oso','conejo','gato','pato','rana','dino','osito3d'][Math.floor(R()*7)], PAL[Math.floor(R()*8)], PAL[Math.floor(R()*8)], ''], 0, false); p.scale.setScalar(.65); p.position.set((R()-.5)*4.6, 0, -1.4 + R()*2); p.rotation.y = R()*6; escG.add(p); G.pile.push(p); }
   garraHud(); mundoHud();
 }
 
