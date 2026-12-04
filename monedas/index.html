@@ -327,7 +327,7 @@ function cargarJuego(){
   try{
     const g = JSON.parse(localStorage.getItem(KEY)||'null');
     if(g){
-      if(g.bal>=0) balance = g.bal; ganadas = g.gan||0; Object.assign(ups, g.ups||{}); Object.assign(jue, g.jue||{}); for(const k in maq) maq[k] = Math.max(0, Math.min(5, (g.maq||{})[k]|0)); luz = Math.min(25, g.luz|0); ren = g.ren|0; Object.assign(colec, g.col||{});
+      if(g.bal>=0) balance = g.bal; ganadas = g.gan||0; Object.assign(ups, g.ups||{}); Object.assign(jue, g.jue||{}); for(const k in maq) maq[k] = Math.max(0, Math.min(5, (g.maq||{})[k]|0)); luz = Math.min(50, g.luz|0); ren = g.ren|0; Object.assign(colec, g.col||{});
       if(!g.v2){ for(const k in (g.unl||{})) if(VEND[k] && g.unl[k]) balance += VEND[k].precio; for(const m of MEJ){ const l = (g.ups||{})[m.id]|0; for(let i=0;i<l;i++) balance += m.precios[i]; } }
       const viejas = {bomba:200, suerte:250};
       for(const k in (g.unl||{})){ if(TIRO[k]) unl[k] = true; else if(viejas[k]) balance += viejas[k]; }   // reembolso de las monedas que ya no existen
@@ -341,7 +341,7 @@ try{ record = +localStorage.getItem('monedas_rec')||0; sonido = localStorage.get
 
 /* ======== Three ======== */
 /* Actualización automática: si hay una versión más nueva online, la carga sola */
-const BUILD = 'v215';
+const BUILD = 'v216';
 try{
   fetch(location.pathname, {cache:'no-store'}).then(r=>r.text()).then(t=>{
     const m = /const BUILD = '([^']+)'/.exec(t); if(!m || m[1] === BUILD) return;
@@ -2468,7 +2468,7 @@ const RAR = [
   {n:'Legendario', v:100000,  col:'#ffd21a', hex:0xffd21a},
   {n:'Exótico',    v:1000000, col:'#5fe3ff', hex:0x5fe3ff}
 ];
-const SUERTE_MAX = 25, COSTO_INTENTO = 0;
+const SUERTE_MAX = 50, COSTO_INTENTO = 0;
 /* Mejoras de la máquina de peluches (se compran con Rulo) */
 const MAQ = [
   {id:'agarre', ic:'🦾', n:'Garra potente', precios:[150,450,1200,3000,7500], d:'La garra agarra mejor: menos peluches se escapan.', stat:L=>'Agarre con mira amarilla: '+Math.round(Math.min(1,.5+.08*L)*100)+'%'+(L>=3?' · nunca falla dos veces':'')},
@@ -2487,7 +2487,7 @@ const BASE_P = [0,0,10,5,1,.1,.001], INC_P = [0,0,1.2,1.2,1.5,1.0,.3];
 function probs(L){
   const out = new Array(7).fill(0); let resto = 1;
   for(let i=6;i>=2;i--){ out[i] = resto*(BASE_P[i] + INC_P[i]*L)/100; resto -= out[i]; }
-  const comun = Math.max(.06, .70 - .025*L);
+  const comun = Math.max(.02, .70 - .025*L);
   out[0] = resto*comun; out[1] = resto*(1-comun);
   return out;
 }
