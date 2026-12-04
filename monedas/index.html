@@ -341,7 +341,7 @@ try{ record = +localStorage.getItem('monedas_rec')||0; sonido = localStorage.get
 
 /* ======== Three ======== */
 /* Actualización automática: si hay una versión más nueva online, la carga sola */
-const BUILD = 'v217';
+const BUILD = 'v218';
 try{
   fetch(location.pathname, {cache:'no-store'}).then(r=>r.text()).then(t=>{
     const m = /const BUILD = '([^']+)'/.exec(t); if(!m || m[1] === BUILD) return;
@@ -1861,9 +1861,25 @@ function ponerAutos(){
     if(!d || a.nuevo) return; a.nuevo = true;
     const hijos = a.g.children.slice(); for(const h of hijos){ if(!h.isSprite) a.g.remove(h); }
     const m = new THREE.Group(); for(const pt of d.partes){ const me = new THREE.Mesh(pt.g, pt.m); me.castShadow = true; m.add(me); } m.position.x = -(d.mn[0] + d.largo/2); a.g.add(m);
-    for(const sp of a.g.children) if(sp.isSprite){ sp.position.set(-d.largo/2 - .1, .6, 0); sp.scale.set(2,2,1); }
+    for(const sp of a.g.children.slice()) if(sp.isSprite) a.g.remove(sp);
+    cargarAuto('luz').then(b=>{ if(b) ponerLuces(a, d, b); });
     afinarMateriales();
   }); }
+}
+// luces de los autos: la lamparita 3D (adelante blanca, atrás roja) con su brillo
+const LUCES_AUTO = {lambo:{x:1.8,y:.42,z:.62,xr:-1.98,yr:.52}, merc:{x:2.3,y:.8,z:.7,xr:-2.3,yr:.95}, bugatti:{x:1.88,y:.56,z:.64,xr:-2.25,yr:.62}, infiniti:{x:1.98,y:.5,z:.62,xr:-2.3,yr:.62}};
+function ponerLuces(a, d, b){
+  const L = LUCES_AUTO[a.id]; if(!L) return;
+  const mats = {}; for(const pt of b.partes) mats[pt.g.uuid] = pt.m;
+  const roja = {}; for(const pt of b.partes) if(pt.m.emissive && pt.m.emissiveIntensity > 0){ roja[pt.g.uuid] = pt.m.clone(); roja[pt.g.uuid].emissive.set(0xff1a1a); roja[pt.g.uuid].emissiveIntensity = 2.4; }
+  const glow = (x, y, z, col, tam) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:TEX_BRILLO, color:col, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, fog:false})); sp.scale.set(tam, tam, 1); sp.position.set(x, y, z); a.g.add(sp); };
+  for(const lado of [-1, 1]){
+    for(const atras of [false, true]){
+      const g = new THREE.Group(); for(const pt of b.partes){ const me = new THREE.Mesh(pt.g, atras && roja[pt.g.uuid] ? roja[pt.g.uuid] : pt.m); g.add(me); }
+      const k = atras ? .36 : .5; g.scale.setScalar(k); g.position.set(atras ? L.xr : L.x, atras ? L.yr : L.y, lado*L.z); if(atras) g.rotation.y = Math.PI; a.g.add(g);
+      glow(atras ? L.xr - .1 : L.x + .25, atras ? L.yr : L.y, lado*L.z, atras ? 0xc81c1c : 0xb8a880, atras ? .9 : 1.1);
+    }
+  }
 }
 function animarAutos(dt){ if(MW.autos) for(const a of MW.autos){ a.g.position.x += a.v*dt; if(a.g.position.x > 75) a.g.position.x = -75; if(a.g.position.x < -75) a.g.position.x = 75; } }
 
