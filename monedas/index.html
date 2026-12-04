@@ -169,6 +169,9 @@ body.en-tienda #bSalirJ{display:none}
 .cpe img{width:64px;height:64px;display:block;margin:0 auto}
 .cpe.no img{filter:brightness(0) opacity(.45)}.cpe.no{opacity:.7}.cq{font-size:30px;display:block;height:64px;line-height:64px}
 .vc.suerte{background:#2b8a4a33;border:1px solid #7dffb055}
+.vc.maq{background:#2457d633;border:1px solid #8fb4ff55}
+.vc .ms{display:block;margin-top:3px;color:#ffe9a8;font-weight:700}.vc .ms em{font-style:normal;color:#7dffb0}
+.vsep{margin:10px 2px 2px;font-weight:800;font-size:13px;color:#ffe9a8}
 #bRenac{position:fixed;right:8px;top:40%;z-index:7;background:linear-gradient(#7a34d0,#4a1d96);border:2px solid #ffd21a;border-radius:16px;color:#fff;font:inherit;font-weight:800;font-size:12px;line-height:1.2;padding:8px 8px;cursor:pointer;box-shadow:0 0 14px #7a34d0aa;max-width:112px;text-align:center}
 #bRenac small{display:block;font-size:11px;color:#ffd21a;font-weight:700}
 .mulx{color:#ffd21a;font-size:.7em;margin-left:5px;font-weight:900}
@@ -317,14 +320,14 @@ let balance = 25, ganadas = 0, record = 0, sonido = true, musOn = true, volMus =
 let coins = [], tiempoPush = 0, gratisT = 8, comboN = 0, comboT = 0, proxLluvia = 40;
 let aimX = 0, jugando = false, lluviaCola = [], lluvias = 0;
 let sel = 'bronce', tiendaAbierta = false;
-const unl = {bronce:true}, ups = {alcancia:0, turbo:0}, prev = {}, jue = {}, colec = {};
+const unl = {bronce:true}, ups = {alcancia:0, turbo:0}, prev = {}, jue = {}, colec = {}, maq = {agarre:0, motor:0, bono:0};
 let luz = 0, ren = 0;
 const KEY = 'monedas_save_v1';
 function cargarJuego(){
   try{
     const g = JSON.parse(localStorage.getItem(KEY)||'null');
     if(g){
-      if(g.bal>=0) balance = g.bal; ganadas = g.gan||0; Object.assign(ups, g.ups||{}); Object.assign(jue, g.jue||{}); luz = Math.min(25, g.luz|0); ren = g.ren|0; Object.assign(colec, g.col||{});
+      if(g.bal>=0) balance = g.bal; ganadas = g.gan||0; Object.assign(ups, g.ups||{}); Object.assign(jue, g.jue||{}); for(const k in maq) maq[k] = Math.max(0, Math.min(5, (g.maq||{})[k]|0)); luz = Math.min(25, g.luz|0); ren = g.ren|0; Object.assign(colec, g.col||{});
       if(!g.v2){ for(const k in (g.unl||{})) if(VEND[k] && g.unl[k]) balance += VEND[k].precio; for(const m of MEJ){ const l = (g.ups||{})[m.id]|0; for(let i=0;i<l;i++) balance += m.precios[i]; } }
       const viejas = {bomba:200, suerte:250};
       for(const k in (g.unl||{})){ if(TIRO[k]) unl[k] = true; else if(viejas[k]) balance += viejas[k]; }   // reembolso de las monedas que ya no existen
@@ -333,12 +336,12 @@ function cargarJuego(){
   }catch(e){}
   proxLluvia = 40; lluvias = 0; while(proxLluvia <= ganadas) proxLluvia += 60 + 20*(++lluvias);
 }
-function guardarJuego(){ try{ localStorage.setItem(KEY, JSON.stringify({bal:balance, gan:ganadas, unl, ups, sel, jue, luz, col:colec, ren, v2:1})); }catch(e){} }
+function guardarJuego(){ try{ localStorage.setItem(KEY, JSON.stringify({bal:balance, gan:ganadas, unl, ups, sel, jue, luz, maq, col:colec, ren, v2:1})); }catch(e){} }
 try{ record = +localStorage.getItem('monedas_rec')||0; sonido = localStorage.getItem('monedas_son')!=='0'; musOn = localStorage.getItem('monedas_mus')!=='0'; const vm = localStorage.getItem('monedas_vmus'); if(vm !== null && +vm >= 0 && +vm <= 1) volMus = +vm; }catch(e){}
 
 /* ======== Three ======== */
 /* Actualización automática: si hay una versión más nueva online, la carga sola */
-const BUILD = 'v214';
+const BUILD = 'v215';
 try{
   fetch(location.pathname, {cache:'no-store'}).then(r=>r.text()).then(t=>{
     const m = /const BUILD = '([^']+)'/.exec(t); if(!m || m[1] === BUILD) return;
@@ -636,6 +639,7 @@ const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 function hayCompra(){
   for(const k in VEND) if(!unl[k] && balance >= VEND[k].precio) return true;
   for(const m of MEJ){ const l = ups[m.id]; if(l < m.precios.length && balance >= m.precios[l]) return true; }
+  for(const x of MAQ){ if(maq[x.id] < x.precios.length && balance >= x.precios[maq[x.id]]) return true; }
   return false;
 }
 let chipsH = '';
@@ -2229,6 +2233,11 @@ function pintarVend(){
   }
   { const mx = luz >= SUERTE_MAX, pr = costoSuerte(luz), fa = pr - balance;
     h = '<div class="vc suerte"><div class="vi">🍀</div><div class="vt"><b>Suerte · Nivel '+luz+'/'+SUERTE_MAX+'</b><span>Más suerte = peluches más raros en el Atrapa Peluches.</span>'+tablaProb(luz)+'</div>'+(mx ? '<button class="tbtn own" disabled>MÁX</button>' : '<button class="tbtn" data-suerte="1"'+(fa>0?' disabled':'')+'>'+(fa>0 ? 'Faltan 🪙 '+fa : 'Mejorar · 🪙 '+pr)+'</button>')+'</div>' + h; }
+  { let m = '<div class="vsep">🧰 Mejoras de la máquina de peluches</div>';
+    for(const x of MAQ){ const L = maq[x.id], mx = L >= x.precios.length, pr = x.precios[L], fa = pr - balance;
+      m += '<div class="vc maq"><div class="vi">'+x.ic+'</div><div class="vt"><b>'+x.n+' · Nivel '+L+'/'+x.precios.length+'</b><span>'+x.d+'</span><span class="ms">'+x.stat(L)+(mx ? '' : ' <em>→ '+x.stat(L+1).replace(/^[^:]*: /,'')+'</em>')+'</span></div>'
+        +(mx ? '<button class="tbtn own" disabled>MÁX</button>' : '<button class="tbtn" data-maq="'+x.id+'"'+(fa>0?' disabled':'')+'>'+(fa>0 ? 'Faltan 🪙 '+fa : 'Mejorar · 🪙 '+pr)+'</button>')+'</div>'; }
+    h = m + h; }
   const p = $('vlista'); if(p.innerHTML !== h) p.innerHTML = h;
 }
 function comprarJuego(id){
@@ -2445,7 +2454,7 @@ addEventListener('blur', ()=>{ keysW = {}; });
 $('bAct').onclick = usarMundo;
 $('bSalirJ').onclick = salirMaquina;
 $('bSalirV').onclick = cerrarVend;
-$('vlista').addEventListener('click', e=>{ const b = e.target.closest('[data-comprar]'); if(b) comprarJuego(b.dataset.comprar); const sb = e.target.closest('[data-suerte]'); if(sb) comprarSuerte(); });
+$('vlista').addEventListener('click', e=>{ const b = e.target.closest('[data-comprar]'); if(b) comprarJuego(b.dataset.comprar); const sb = e.target.closest('[data-suerte]'); if(sb) comprarSuerte(); const mb = e.target.closest('[data-maq]'); if(mb) comprarMaq(mb.dataset.maq); });
 
 /* ======================================================================
    ATRAPA PELUCHES: la máquina central del arcade
@@ -2460,6 +2469,18 @@ const RAR = [
   {n:'Exótico',    v:1000000, col:'#5fe3ff', hex:0x5fe3ff}
 ];
 const SUERTE_MAX = 25, COSTO_INTENTO = 0;
+/* Mejoras de la máquina de peluches (se compran con Rulo) */
+const MAQ = [
+  {id:'agarre', ic:'🦾', n:'Garra potente', precios:[150,450,1200,3000,7500], d:'La garra agarra mejor: menos peluches se escapan.', stat:L=>'Agarre con mira amarilla: '+Math.round(Math.min(1,.5+.08*L)*100)+'%'+(L>=3?' · nunca falla dos veces':'')},
+  {id:'motor', ic:'⚡', n:'Motor veloz', precios:[100,300,800,2000,5000], d:'La garra se mueve, baja y sube más rápido.', stat:L=>'Velocidad: ×'+(1+.2*L).toFixed(1).replace('.',',')},
+  {id:'bono', ic:'💰', n:'Premio extra', precios:[200,600,1600,4000,10000], d:'Cada peluche que ganás vale más monedas.', stat:L=>'Premios: +'+(25*L)+'%'}
+];
+const agarreP = (base, per) => Math.min(1, base + per*maq.agarre), velMaq = () => 1 + .2*maq.motor, bonoMaq = () => 1 + .25*maq.bono;
+const COLORES_GARRA = [0xf0f0f8, 0xb8d4ff, 0xffe27a, 0xffc21a, 0x6ff0ff, 0xff7ae8];
+function pintarGarraNivel(){
+  if(!G.dedos) return; const c = COLORES_GARRA[maq.agarre] || 0xf0f0f8, brilla = maq.agarre >= 4;
+  for(const d of G.dedos) d.traverse(o=>{ if(o.isMesh){ o.material.color.setHex(c); o.material.emissive.setHex(brilla ? c : 0); o.material.emissiveIntensity = brilla ? .6 : 0; } });
+}
 const costoSuerte = L => Math.round(60*Math.pow(1.25, L)/5)*5;
 // Chances de base (%) de cada rareza, que se tira de la más rara a la más común. Cada nivel de suerte suma un poquito a las raras.
 const BASE_P = [0,0,10,5,1,.1,.001], INC_P = [0,0,1.2,1.2,1.5,1.0,.3];
@@ -2705,7 +2726,7 @@ function salirGarra(){
   $('garra').hidden = true; $('colec').hidden = true; entrarMundo(); jug.x = 0; jug.z = -3.9; jug.yaw = Math.PI; jug.pitch = 0;
 }
 function garraHud(){
-  $('gbal').textContent = balance.toLocaleString('es-AR'); renHud(); $('gluz').textContent = '🍀 Suerte '+luz;
+  $('gbal').textContent = balance.toLocaleString('es-AR'); renHud(); $('gluz').textContent = '🍀 Suerte '+luz+(maq.agarre||maq.motor||maq.bono ? ' · 🦾'+maq.agarre+' ⚡'+maq.motor+' 💰'+maq.bono : ''); pintarGarraNivel();
   const gratis = balance < COSTO_INTENTO;
   $('bBajar').innerHTML = '⬇ BAJAR<small>'+(COSTO_INTENTO ? (gratis ? '¡intento gratis!' : '🪙 '+COSTO_INTENTO) : '¡gratis!')+'</small>';
   $('bBajar').disabled = G.fase !== 'mover';
@@ -2717,30 +2738,30 @@ function bajarGarra(){
 }
 function animarGarra(dt){
   if(modo === 'reveal'){ animarReveal(dt); return; }
-  const v = 2.7*dt;
+  const vm = velMaq(), v = 2.7*dt*vm;
   if(G.fase === 'mover'){
     const d = G.dir, k = G.teclas || {};
     if(d.l||k.ArrowLeft||k.a) G.x -= v; if(d.r||k.ArrowRight||k.d) G.x += v;
     if(d.u||k.ArrowUp||k.w) G.z -= v; if(d.d||k.ArrowDown||k.s) G.z += v;
     G.x = Math.max(LIM.x0, Math.min(LIM.x1, G.x)); G.z = Math.max(LIM.z0, Math.min(LIM.z1, G.z));
   }else if(G.fase === 'bajar'){
-    G.y -= 3.6*dt; G.abre = 1;
+    G.y -= 3.6*dt*(1+.12*maq.motor); G.abre = 1;
     if(G.y <= Y_BAJO){ G.y = Y_BAJO; G.fase = 'cerrar'; G.t = 0; }
   }else if(G.fase === 'cerrar'){
     G.t += dt; G.abre = Math.max(0, 1 - G.t/.5);
     if(G.t >= .55){
       const {p, d} = cercano();
-      let prob = d < .6 ? .85 : d < 1.0 ? .5 : .12;
-      if(G.fallos >= 2) prob = 1;
+      let prob = d < .6 ? agarreP(.85, .03) : d < 1.0 ? agarreP(.5, .08) : agarreP(.12, .1);
+      if(G.fallos >= (maq.agarre >= 3 ? 1 : 2)) prob = 1;
       if(p && Math.random() < prob){ G.fallos = 0; G.tomado = p; G.pile.splice(G.pile.indexOf(p), 1); escG.remove(p); p.position.set(0,-.75,0); p.rotation.set(0,0,0); p.scale.setScalar(.5); G.cabeza.add(p); tono(660,.1,'triangle',.06); }
       else { G.fallos++; G.tomado = null; tono(180,.2,'sawtooth',.05); }
       G.fase = 'subir';
     }
   }else if(G.fase === 'subir'){
-    G.y += 3.2*dt;
+    G.y += 3.2*dt*(1+.12*maq.motor);
     if(G.y >= Y_ALTO){ G.y = Y_ALTO; if(G.tomado){ G.fase = 'llevar'; } else { G.fase = 'mover'; G.abre = 1; mensajeG(pick(['¡Casi! Probá de nuevo','Se escapó…','Ay, se resbaló','Esa estuvo cerca'])); garraHud(); } }
   }else if(G.fase === 'llevar'){
-    const dx = CHUTE.x - G.x, dz = CHUTE.z - G.z, dd = Math.hypot(dx,dz), m = 3.0*dt;
+    const dx = CHUTE.x - G.x, dz = CHUTE.z - G.z, dd = Math.hypot(dx,dz), m = 3.0*dt*vm;
     if(dd <= m){ G.x = CHUTE.x; G.z = CHUTE.z; G.fase = 'soltar'; G.t = 0; } else { G.x += dx/dd*m; G.z += dz/dd*m; }
   }else if(G.fase === 'soltar'){
     G.t += dt; G.abre = Math.min(1, G.t/.35);
@@ -2838,7 +2859,7 @@ function sonidoRareza(r){
 function iniciarReveal(){
   construirReveal();
   const rar = tirarRareza(), lista = PEL[rar], idx = Math.floor(Math.random()*lista.length), def = lista[idx], key = rar+'_'+idx;
-  const nuevo = !colec[key]; colec[key] = (colec[key]||0)+1; const val = RAR[rar].v*multR();
+  const nuevo = !colec[key]; colec[key] = (colec[key]||0)+1; const val = Math.round(RAR[rar].v*multR()*bonoMaq());
   RV.rar = rar; RV.def = def; RV.val = val; RV.nuevo = nuevo; G.ultimo = {rar, idx};
   pagar(val);
   if(RV.peluche) escR.remove(RV.peluche);
@@ -2980,11 +3001,16 @@ function hacerRenacer(){
   if(balance < reqRen(ren)) return;
   const b = $('bRenacOk');
   if(!renSeguro){ renSeguro = 1; b.textContent = '¿Seguro? Tocá otra vez'; b.style.background = 'linear-gradient(#ff7a7a,#e0243f)'; b.style.color = '#fff'; setTimeout(()=>{ renSeguro = 0; if(b.isConnected){ b.textContent = '🔁 RENACER'; b.style.background = ''; b.style.color = ''; } }, 4000); return; }
-  ren++; balance = 25; luz = 0; for(const k in jue) delete jue[k]; ganadas = 0;
+  ren++; balance = 25; luz = 0; for(const k in jue) delete jue[k]; for(const k in maq) maq[k] = 0; ganadas = 0;
   guardarJuego(); $('renac').hidden = true;
   const sp = document.createElement('div'); sp.id = 'rsplash'; sp.innerHTML = '<b>¡RENACISTE!</b><span>×'+fN(multR())+' monedas</span><div style="margin-top:10px;font-size:18px;font-weight:800;color:#fff">'+rangoDe(ren)+'</div>'; document.body.appendChild(sp);
   [523,659,784,1047,1319,1568].forEach((f,i)=>tono(f,.35,'triangle',.08,i*.12)); sBarrido(100,1200,1.1,'sawtooth',.05);
   setTimeout(()=>location.reload(), 2300);
+}
+function comprarMaq(id){
+  const x = MAQ.find(m=>m.id === id); if(!x) return; const L = maq[id]; if(L >= x.precios.length) return; const p = x.precios[L]; if(balance < p) return;
+  balance -= p; maq[id]++; hud(); sCombo(); tono(1568,.3,'triangle',.07,.25); MW.salto = 1; pintarGarraNivel();
+  $('vbub').innerHTML = '<b>Rulo</b> ¡'+x.n+' nivel '+maq[id]+'! La máquina de peluches quedó mejor.'; pintarVend();
 }
 function comprarSuerte(){
   if(luz >= SUERTE_MAX) return; const p = costoSuerte(luz); if(balance < p) return;
