@@ -328,7 +328,7 @@ const C = window.CASOS;
 // Cada pregunta puede traer "ctx" (texto previo) e "img" (imágenes que se muestran justo antes de esa pregunta).
 const mkSemana = w => ({ semana: true, f: 'Semana', n: 0, id: w.id || ('semana-' + w.fecha), titulo: w.titulo, fecha: w.fecha, devFecha: w.devFecha, vineta: w.vineta, borrador: false,
   preguntas: w.preguntas.map(p => ({ ctx: p.ctx || '', enun: p.enun, multi: p.multi, opc: p.opc, k: { r: p.r, c: 't' } })),
-  imgs: w.imgs.map(a => ({ a, p: 0 })).concat(w.preguntas.flatMap((p, k) => [].concat(p.img || []).map(a => ({ a, p: k })))), dev: w.dev, devimgs: w.devimgs, devlinks: w.devlinks || [],
+  imgs: w.imgs.map(a => ({ a, p: 0 })).concat(w.preguntas.flatMap((p, k) => [].concat(p.img || []).map(a => ({ a, p: k })))), dev: w.dev, devimgs: w.devimgs, devmedia: w.devmedia || [], devlinks: w.devlinks || [],
   // Videos/animaciones (opcionales): del caso, de cada pregunta y de la devolución. Casos sin videos: listas vacías.
   vids: (w.videos || []).map(a => ({ a, p: 0 })).concat(w.preguntas.flatMap((p, k) => [].concat(p.video || []).map(a => ({ a, p: k })))), devvideos: w.devvideos || [] });
 const S = window.SEMANA ? mkSemana(window.SEMANA) : null;
@@ -532,7 +532,7 @@ function fasciculos() {
 const CACHE_OFF = 'banco-datos';   // = CACHE_DATOS de sw.js
 const OFF = { abierto: false, bajando: null, hecho: 0, total: 0, fallas: 0 };
 const nombreFasc = f => f === 'Semana' ? 'Casos de la semana' : 'Fascículo ' + f;
-const urlsFasc = f => [...new Set(C.filter(c => c.f == f).flatMap(c => c.imgs.map(m => m.a).filter(Boolean).concat(c.devimgs || [])))]
+const urlsFasc = f => [...new Set(C.filter(c => c.f == f).flatMap(c => c.imgs.map(m => m.a).filter(Boolean).concat(c.devimgs || [], (c.devmedia || []).flatMap(m => m.i || []))))]
   .map(i => new URL(i.includes('/') ? i : 'imagenes_web/' + i, location.href).href);
 async function pintarOffline() {
   const box = document.getElementById('offline');
@@ -781,7 +781,14 @@ function detail(id) {
       ${q.opc.length ? q.opc.map(o => `<label class="opt"><input type="${q.multi ? 'checkbox' : 'radio'}" name="q${k}" data-l="${o.l}"><span><b>${o.l}.</b> ${gl(o.t)}</span></label>`).join('') : '<div class="hint">Las opciones están en la imagen.</div>'}<div class="fb" id="fb${k}"></div><div id="ex${k}"></div></div>`
       + (k === n - 1 ? imgsT(c.imgs.filter(m => m.p >= n), gl) : '') + '</section>';
   });
-  const dev = c.dev.map(p => /^(respuestas?\s*n|resoluci[oó]n del caso)/i.test(p) ? `<p class="rh">${esc(p)}</p>` : `<p>${gl(p)}</p>`).join('');
+  // Enlaces dentro de la devolución: los que traen "r" (n.º de respuesta) salen justo después de esa respuesta; el resto, al final.
+  const btnLink = l => `<p><a href="${esc(l.u)}"><button class="ghost" type="button">${esc(l.t)} →</button></a></p>`;
+  const esCab = p => /^(respuestas?\s*n|resoluci[oó]n del caso)/i.test(p);
+  const devLinksR = (c.devlinks || []).filter(l => l.r), devLinksFin = (c.devlinks || []).filter(l => !l.r);
+  let rAct = 0;
+  const dev = c.dev.map((p, i) => { const m = p.match(/^respuestas?\s*n\s*[°º]?\s*(\d+)/i); if (esCab(p)) rAct = m ? +m[1] : 0;
+    const fin = !c.dev[i + 1] || esCab(c.dev[i + 1]);
+    return (esCab(p) ? `<p class="rh">${esc(p)}</p>` : `<p>${gl(p)}</p>`) + (fin && rAct ? (c.devmedia || []).filter(m => m.r === rAct).map(m => imgs(m.i || []) + vids(m.v || [])).join('') + devLinksR.filter(l => l.r === rAct).map(btnLink).join('') : ''); }).join('');
   const porPreg = devPorPregunta(c);
   app.innerHTML = `<div class="case" id="caso">
     <p style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><a href="#">← Volver al banco</a>${btnAnt}</p>
@@ -796,7 +803,7 @@ function detail(id) {
     <div class="nav"><button class="primary" id="chk">Comprobar mis respuestas</button><button class="ghost" id="rev">Ver devolución del caso</button>
       <button class="ghost" id="reset">Empezar de nuevo</button>
       <span class="hint" id="mk" style="align-self:center"${seen[c.id] ? '' : ' hidden'}>✓ Repasado</span></div>
-    <div id="dev" hidden><div class="dev"><h3>Devolución</h3>${dev}${imgs(c.devimgs)}${vids(c.devvideos)}${(c.devlinks || []).map(l => `<p><a href="${esc(l.u)}"><button class="ghost" type="button">${esc(l.t)} →</button></a></p>`).join('')}${calcRel(c)}${recRel(c)}</div></div>
+    <div id="dev" hidden><div class="dev"><h3>Devolución</h3>${dev}${imgs(c.devimgs)}${vids(c.devvideos)}${devLinksFin.map(btnLink).join('')}${calcRel(c)}${recRel(c)}</div></div>
     <div class="nav">${btnAnt}${mismo(prev) ? `<a href="#${prev.id}"><button class="ghost">← Caso anterior</button></a>` : ''}${mismo(next) ? `<a href="#${next.id}"><button class="ghost" id="csig">Caso siguiente →</button></a>` : ''}</div></div>`;
   const pintarSel = () => app.querySelectorAll('.opt').forEach(l => l.classList.toggle('sel', l.querySelector('input').checked));
   const marcadas = k => [...app.querySelectorAll(`input[name="q${k}"]:checked`)].map(i => i.dataset.l);
@@ -859,7 +866,7 @@ function detail(id) {
         if (on && isR) row.classList.add('ok'); else if (on && !isR) row.classList.add('bad'); else if (!on && isR && (q.multi || !good)) row.classList.add('miss'); });
       const nota = q.k.c === 'i' ? ' <i>(respuesta deducida del material: pendiente de confirmar)</i>' : '';
       const ex = porPreg[k + 1];   // explicación de esta pregunta (abierta si se equivocó)
-      document.getElementById('ex' + k).innerHTML = ex ? `<details class="expl"${good ? '' : ' open'}><summary>Ver explicación</summary>${ex.map(p => `<p>${esc(p)}</p>`).join('')}${(c.devimgs || []).length ? '<p class="hint">Las figuras están en la devolución completa del caso.</p>' : ''}</details>` : '';
+      document.getElementById('ex' + k).innerHTML = ex ? `<details class="expl"${good ? '' : ' open'}><summary>Ver explicación</summary>${ex.map(p => `<p>${esc(p)}</p>`).join('')}${((c.devimgs || []).length || (c.devmedia || []).length) ? '<p class="hint">Las figuras están en la devolución completa del caso.</p>' : ''}</details>` : '';
       box.innerHTML = good ? `<b class="g">✓ Correcto.</b>${q.multi && faltan.length ? ` También ${faltan.length > 1 ? 'eran correctas' : 'era correcta'}: ${faltan.join(' + ')}.` : ''}${nota}` : `<b class="r">✗ Respuesta correcta: ${right.join(q.multi && !q.k.min ? ' + ' : ' o ')}.</b>${q.multi ? '' : (right.length > 1 ? ' (cualquiera de esas es válida)' : '')}${nota}`;
     });
     const s = document.getElementById('score'); s.style.display = 'block';
@@ -1023,7 +1030,7 @@ function exFin() {
     ${[['Incorrectas', res.filter(r => !r.ok), '#e0584f', true], ['Correctas', res.filter(r => r.ok), '#2aa198', false]].map(([titulo, xs, color, abierta]) => xs.length ? `<details class="dgsec" style="--k:${color}"${abierta ? ' open' : ''}><summary class="dgcat"><span>${titulo}</span><span class="dgn">${xs.length}</span></summary>
     <div class="list">${xs.map(r => { const i = res.indexOf(r); return `<div class="card suave" style="cursor:default;--k:${color}"><h3>${r.ok ? '✓' : '✗'} ${i + 1}. ${esc(r.q.enun.slice(0, 140))}${r.q.enun.length > 140 ? '…' : ''}</h3>
       <div class="meta">Tu respuesta: ${r.sel.length ? r.sel.join(' + ') : 'sin responder'} · Correcta: ${r.q.k.r.join(r.q.multi && !r.q.k.min ? ' + ' : ' o ')}${!r.q.multi && r.q.k.r.length > 1 ? ' (cualquiera vale)' : ''}</div>
-      ${(ex => ex ? `<details class="expl"${r.ok ? '' : ' open'}><summary>Ver explicación</summary>${ex.map(p => `<p>${esc(p)}</p>`).join('')}${(r.c.devimgs || []).length ? '<p class="hint">Las figuras están en la devolución completa del caso.</p>' : ''}</details>` : '')(devPorPregunta(r.c)[r.k + 1])}
+      ${(ex => ex ? `<details class="expl"${r.ok ? '' : ' open'}><summary>Ver explicación</summary>${ex.map(p => `<p>${esc(p)}</p>`).join('')}${((r.c.devimgs || []).length || (r.c.devmedia || []).length) ? '<p class="hint">Las figuras están en la devolución completa del caso.</p>' : ''}</details>` : '')(devPorPregunta(r.c)[r.k + 1])}
       <div class="meta"><a href="#${r.c.id}">Ver caso: ${'Fasc. ' + r.c.f + ' · Caso ' + r.c.n} — ${esc(r.c.titulo)}</a></div></div>`; }).join('')}</div></details>` : '').join('')}</div>`;
   document.getElementById('exnuevo').onclick = () => { EX.fase = 'inicio'; window.scrollTo(0, 0); exInicio(); };
   if (mal.length) document.getElementById('exrep').onclick = () => { EX.qs = shuffle(mal.map(r => ({ c: r.c, q: r.q, k: r.k }))); EX.i = 0; EX.ans = []; EX.fase = 'preg'; EX.guardado = false; exPreg(); };
