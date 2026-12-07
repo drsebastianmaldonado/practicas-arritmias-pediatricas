@@ -781,7 +781,14 @@ function detail(id) {
       ${q.opc.length ? q.opc.map(o => `<label class="opt"><input type="${q.multi ? 'checkbox' : 'radio'}" name="q${k}" data-l="${o.l}"><span><b>${o.l}.</b> ${gl(o.t)}</span></label>`).join('') : '<div class="hint">Las opciones están en la imagen.</div>'}<div class="fb" id="fb${k}"></div><div id="ex${k}"></div></div>`
       + (k === n - 1 ? imgsT(c.imgs.filter(m => m.p >= n), gl) : '') + '</section>';
   });
-  const dev = c.dev.map(p => /^(respuestas?\s*n|resoluci[oó]n del caso)/i.test(p) ? `<p class="rh">${esc(p)}</p>` : `<p>${gl(p)}</p>`).join('');
+  // Enlaces dentro de la devolución: los que traen "r" (n.º de respuesta) salen justo después de esa respuesta; el resto, al final.
+  const btnLink = l => `<p><a href="${esc(l.u)}"><button class="ghost" type="button">${esc(l.t)} →</button></a></p>`;
+  const esCab = p => /^(respuestas?\s*n|resoluci[oó]n del caso)/i.test(p);
+  const devLinksR = (c.devlinks || []).filter(l => l.r), devLinksFin = (c.devlinks || []).filter(l => !l.r);
+  let rAct = 0;
+  const dev = c.dev.map((p, i) => { const m = p.match(/^respuestas?\s*n\s*[°º]?\s*(\d+)/i); if (esCab(p)) rAct = m ? +m[1] : 0;
+    const fin = !c.dev[i + 1] || esCab(c.dev[i + 1]);
+    return (esCab(p) ? `<p class="rh">${esc(p)}</p>` : `<p>${gl(p)}</p>`) + (fin && rAct ? devLinksR.filter(l => l.r === rAct).map(btnLink).join('') : ''); }).join('');
   const porPreg = devPorPregunta(c);
   app.innerHTML = `<div class="case" id="caso">
     <p style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><a href="#">← Volver al banco</a>${btnAnt}</p>
@@ -796,7 +803,7 @@ function detail(id) {
     <div class="nav"><button class="primary" id="chk">Comprobar mis respuestas</button><button class="ghost" id="rev">Ver devolución del caso</button>
       <button class="ghost" id="reset">Empezar de nuevo</button>
       <span class="hint" id="mk" style="align-self:center"${seen[c.id] ? '' : ' hidden'}>✓ Repasado</span></div>
-    <div id="dev" hidden><div class="dev"><h3>Devolución</h3>${dev}${imgs(c.devimgs)}${vids(c.devvideos)}${(c.devlinks || []).map(l => `<p><a href="${esc(l.u)}"><button class="ghost" type="button">${esc(l.t)} →</button></a></p>`).join('')}${calcRel(c)}${recRel(c)}</div></div>
+    <div id="dev" hidden><div class="dev"><h3>Devolución</h3>${dev}${imgs(c.devimgs)}${vids(c.devvideos)}${devLinksFin.map(btnLink).join('')}${calcRel(c)}${recRel(c)}</div></div>
     <div class="nav">${btnAnt}${mismo(prev) ? `<a href="#${prev.id}"><button class="ghost">← Caso anterior</button></a>` : ''}${mismo(next) ? `<a href="#${next.id}"><button class="ghost" id="csig">Caso siguiente →</button></a>` : ''}</div></div>`;
   const pintarSel = () => app.querySelectorAll('.opt').forEach(l => l.classList.toggle('sel', l.querySelector('input').checked));
   const marcadas = k => [...app.querySelectorAll(`input[name="q${k}"]:checked`)].map(i => i.dataset.l);
