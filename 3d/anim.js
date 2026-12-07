@@ -912,6 +912,25 @@
     return fin(100 + NC * CL + 200, 6, 7, 'El frente gira por la AD', 'Conduce 1 de cada 2', m => m.tc);
   }
 
+  // ---------- Caso "Arritmia y miocarditis": primeros 10 latidos del ECG del día siguiente (DII real), con los tiempos medidos en el papel ----------
+  // 25 mm/s y 7,9 px/mm en la imagen: 197,5 px por segundo. Origen del tiempo: x = 150 px de la imagen.
+  const tmx = x => Math.round((x - 150) / 0.1975);
+  function casoBavSc() {
+    const sc = newSc({ title: 'BAV 2:1 con recuperación de la conducción 1 a 1', cats: [] }), PXMS = 0.1975, X0 = 150, tm = x => Math.round((x - X0) / PXMS);
+    const P = [240, 332, 425, 512, 602, 695, 785, 875, 962, 1051, 1140, 1229, 1319, 1409], Q = [275, 455, 630, 812, 987, 1082, 1171, 1258, 1348, 1436];
+    const used = new Set();
+    P.forEach(xp => { const a = tm(xp) - 40, q = Q.find(x => x > xp && x - xp < 60 && !used.has(x));        // la P conduce si un QRS la sigue a menos de 300 ms
+      const pS = [[G.sn, a - 30], [G.ra, a + 5], [G.aSep, a + 35], [G.node, a + 70]];
+      if (q) { used.add(q); const V = tm(q), h = V - HVT; W_(sc, 'ante', pS.concat([[G.his, h]])); E(sc, 'AD', a, 'A'); E(sc, 'His', h, 'H'); down(sc, h); Vs(sc, h); }
+      else { W_(sc, 'ante', pS.concat([[G.his, a + 170]]), a + 100); E(sc, 'AD', a, 'A', { tag: 'P bloqueada', tagUp: true }); }
+    });
+    const tEnd = tm(1470);
+    Object.assign(sc, { stimEnd: 0, verdictT: tEnd, dur: tEnd + 600, slow: .3, resp: '',
+      win: [[tm(860), tm(1030), tm(1100), 'Último bloqueo 2:1', 'Conducción 1 a 1']],
+      ecg: { img: '../imagenes_extra/semana_20261207_p3_dii.jpg', span: tEnd, label: 'DII' } });
+    return sc;
+  }
+
   // TV fascicular posterior: baja por P1 (miocardio septal de conducción lenta) y sube por el fascículo posterior (P2)
   function tvfSc(kind) {
     const sc = newSc({ title: kind === 'vera' ? 'TV fascicular posterior: verapamilo' : kind === 'abl' ? 'TV fascicular posterior: ablación en P2' : 'TV fascicular posterior (P1 y P2)', fasc: true, cats: kind === 'abl' ? ['abl'] : [] });
@@ -1171,6 +1190,8 @@
       fases: [[0, '<b>Bloqueo AV 2:1</b>: una P conduce y la siguiente no, en forma alternante.'], [2300, 'Con solo dos P por cada QRS no se puede distinguir un Mobitz I de un Mobitz II.']] },
     tq_bavc: { t: 'Bloqueo AV completo', n: 'BAV completo', panels: [() => tqSc2('bavc')],
       fases: [[0, '<b>BAV completo</b>: ninguna P llega al ventrículo. La aurícula sigue en ritmo sinusal.'], [2300, 'Los ventrículos se activan por un <b>escape</b> más lento, sin relación con las P.']] },
+    caso_bav21: { t: 'BAV 2:1 con recuperación de la conducción 1 a 1 (ECG del caso)', n: 'ECG del caso: BAV 2:1 y recuperación 1 a 1', panels: [() => casoBavSc()],
+      fases: [[0, 'Primeros 10 latidos del ECG del día siguiente. La aurícula se activa en forma <b>regular</b>, una P cada ~470 ms.'], [tmx(240), 'Hay <b>bloqueo AV 2:1</b>: una P conduce y la siguiente se frena en el nodo AV (✕).'], [tmx(870), 'Se <b>recupera la conducción</b>: ahora cada P es seguida de un QRS (AV 1 a 1).']] },
     tq_trnav: { t: 'Taquicardia por reentrada nodal típica', n: 'TRNAV típica', panels: [() => tqSc('trnav')],
       fases: [[0, 'Reentrada en el nodo AV: baja por la <b>vía lenta</b> y sube por la <b>vía rápida</b>.'], [1500, 'La A y el V salen casi juntos: <b>RP corto</b>.']] },
     tq_trnavat: { t: 'Taquicardia por reentrada nodal atípica', n: 'TRNAV atípica', panels: [() => tqSc('trnavat')],

@@ -50,7 +50,7 @@ body.emb .wrap{padding:6px 6px 12px;gap:8px}body.emb .stage{max-height:none}
   <input type="range" id="t" min="0" max="1000" value="0" step="10" aria-label="Momento">
   <p class="fase" id="fase"></p>
   <div class="carac" id="carac" hidden></div>
-  <div class="ttl">Trazado</div><canvas class="tr" id="tr"></canvas>
+  <div class="ttl" id="ttr">Trazado</div><canvas class="tr" id="tr"></canvas>
   <div class="ttl">Diagrama de escalera</div><canvas class="tr" id="lad" style="height:190px"></canvas>
   <div class="ver" id="ver"></div>
   <p class="note">Naranja: anterógrado · violeta: retrógrado · rojo: foco y estímulo. En cámara lenta y con la cámara cerca: el último latido estimulado y el primero de retorno (o el extraestímulo y el latido siguiente). Corazón: BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan (modificado). Sistema de conducción y tiempos esquemáticos e ilustrativos.</p>
@@ -357,9 +357,18 @@ function setAuto(on) { auto = on; $('cam').textContent = 'Cámara automática: '
 $('cam').onclick = () => setAuto(!auto);
 
 // ---------- trazado
-const tc = $('tr'), tx = tc.getContext('2d'); tc.style.height = (LANES.length * 40 + 30) + 'px';
-const spanW = 1500;
+const ECG = sc.ecg || null, ecgImg = ECG ? Object.assign(new Image(), { src: ECG.img }) : null;
+const tc = $('tr'), tx = tc.getContext('2d'); tc.style.height = (ECG ? 84 : LANES.length * 40 + 30) + 'px';
+const spanW = ECG ? ECG.span : 1500;
+function drawEcg(T) {   // ECG real (DII) con un cursor que avanza; el eje de tiempo es el mismo de la escalera
+  const w = tc.clientWidth, h = tc.clientHeight; if (tc.width !== w * 2 || tc.height !== h * 2) { tc.width = w * 2; tc.height = h * 2; } tx.setTransform(2, 0, 0, 2, 0, 0); tx.clearRect(0, 0, w, h);
+  const X0 = 64, X1 = w - 10, k = (X1 - X0) / spanW, X = t => X0 + t * k;
+  tx.fillStyle = '#9aa0b4'; tx.font = 'bold 13px sans-serif'; tx.textAlign = 'left'; tx.fillText(ECG.label || 'ECG', 8, h / 2 + 4);
+  if (ecgImg.complete && ecgImg.naturalWidth) { tx.save(); tx.beginPath(); tx.roundRect ? tx.roundRect(X0, 2, X1 - X0, h - 4, 6) : tx.rect(X0, 2, X1 - X0, h - 4); tx.clip(); try { tx.filter = 'contrast(1.6) brightness(.92)'; } catch (e) {} tx.drawImage(ecgImg, X0, 2, X1 - X0, h - 4); tx.filter = 'none'; tx.restore(); }
+  tx.strokeStyle = '#4c9dff'; tx.lineWidth = 2; tx.beginPath(); tx.moveTo(X(T), 0); tx.lineTo(X(T), h); tx.stroke();
+}
 function drawTrace(T) {
+  if (ECG) return drawEcg(T);
   const w = tc.clientWidth, h = tc.clientHeight; if (tc.width !== w * 2 || tc.height !== h * 2) { tc.width = w * 2; tc.height = h * 2; } tx.setTransform(2, 0, 0, 2, 0, 0); tx.clearRect(0, 0, w, h);
   const X0 = 64, X1 = w - 10, t0 = Math.max(0, T - spanW * .85), k = (X1 - X0) / spanW, X = t => X0 + (t - t0) * k, LY = LANES.map((l, i) => [l[0], l[1], 28 + i * 40]);
   tx.font = '12px sans-serif'; tx.textAlign = 'left';
@@ -382,7 +391,7 @@ const ladY = y => y <= 250 ? LY_.A + (Math.max(60, y) - 60) / 190 * (LY_.U - LY_
 const STY = { VD: LY_.V, VDb: LY_.V, AD: LY_.A, ADl: LY_.A, CS: LY_.U, CSp: LY_.U, ECG: LY_.H };
 function drawLadder(T) {
   const w = lc.clientWidth, h = lc.clientHeight; if (lc.width !== w * 2) { lc.width = w * 2; lc.height = h * 2; } lx.setTransform(2, 0, 0, 2, 0, 0); lx.clearRect(0, 0, w, h);
-  const X0 = 64, X1 = w - 10, t0 = Math.max(0, T - spanW * .85), k = (X1 - X0) / spanW, X = t => X0 + (t - t0) * k;
+  const X0 = 64, X1 = w - 10, t0 = ECG ? 0 : Math.max(0, T - spanW * .85), k = (X1 - X0) / spanW, X = t => X0 + (t - t0) * k;
   lx.fillStyle = 'rgba(155,123,255,.07)'; lx.fillRect(X0, 14, X1 - X0, LY_.U - 14); lx.fillStyle = 'rgba(255,154,60,.06)'; lx.fillRect(X0, LY_.U, X1 - X0, LY_.Hb - LY_.U); lx.fillStyle = 'rgba(255,255,255,.04)'; lx.fillRect(X0, LY_.H, X1 - X0, LY_.V - LY_.H + 10);
   lx.strokeStyle = '#262b3c'; lx.lineWidth = 1; for (const y of [LY_.A, LY_.U, LY_.Hb, LY_.H, LY_.V]) { lx.beginPath(); lx.moveTo(X0, y); lx.lineTo(X1, y); lx.stroke(); }
   lx.font = '12px sans-serif'; lx.textAlign = 'left'; lx.fillStyle = '#9aa0b4'; lx.fillText('A', 8, LY_.A + 4); lx.fillText('Unión AV', 4, (LY_.U + LY_.Hb) / 2 + 4); lx.fillText('His', 8, LY_.H - 6); lx.fillText('V', 8, LY_.V + 4);
@@ -427,6 +436,7 @@ $('re').onclick = () => { T = 0; setAuto(true); };
 rng.oninput = () => { T = +rng.value; };
 window.__frame = (x, n) => { T = x; for (let i = 0; i < (n || 1); i++) { frame(T); render(T); } };
 window.__slow = () => sc.slow || .4;
+if (ECG) $('ttr').textContent = 'ECG (DII)';
 window.__view = (y, p_, d, tg) => { setAuto(false); yaw = tYaw = y; pitch = tPitch = p_; dist = tDist = d; if (tg) { tgt.set(tg[0], tg[1], tg[2]); tTgt.copy(tgt); } };
 window.__setT = x => { T = x; }; window.__ready = () => ready; window.__win = WIN;
 requestAnimationFrame(t => { last = t; loop(t); });
