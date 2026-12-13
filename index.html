@@ -328,7 +328,7 @@ const C = window.CASOS;
 // Cada pregunta puede traer "ctx" (texto previo) e "img" (imágenes que se muestran justo antes de esa pregunta).
 const mkSemana = w => ({ semana: true, f: 'Semana', n: 0, id: w.id || ('semana-' + w.fecha), titulo: w.titulo, fecha: w.fecha, devFecha: w.devFecha, vineta: w.vineta, borrador: false,
   preguntas: w.preguntas.map(p => ({ ctx: p.ctx || '', enun: p.enun, multi: p.multi, opc: p.opc, k: { r: p.r, c: 't' } })),
-  imgs: w.imgs.map(a => ({ a, p: 0 })).concat(w.preguntas.flatMap((p, k) => [].concat(p.img || []).map(a => ({ a, p: k })))), dev: w.dev, devimgs: w.devimgs, devmedia: w.devmedia || [], devlinks: w.devlinks || [],
+  imgs: w.imgs.map(a => ({ a, p: 0 })).concat(w.preguntas.flatMap((p, k) => [].concat(p.img || []).map(a => typeof a === 'string' ? { a, p: k } : { a: a.a, t: a.t, p: k }))), dev: w.dev, devimgs: w.devimgs, devmedia: w.devmedia || [], devlinks: w.devlinks || [],
   // Videos/animaciones (opcionales): del caso, de cada pregunta y de la devolución. Casos sin videos: listas vacías.
   vids: (w.videos || []).map(a => ({ a, p: 0 })).concat(w.preguntas.flatMap((p, k) => [].concat(p.video || []).map(a => ({ a, p: k })))), devvideos: w.devvideos || [] });
 const S = window.SEMANA ? mkSemana(window.SEMANA) : null;
