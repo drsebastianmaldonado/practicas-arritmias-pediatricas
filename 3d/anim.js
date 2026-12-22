@@ -902,13 +902,19 @@
       return fin(END, 0, 0, 'Aurícula caótica', 'El nodo AV filtra', () => 1750, .25);
     }
     // aleteo auricular típico con conducción 2:1: el frente gira alrededor del anillo tricuspídeo
-    const NR = 16, CL = 200, NC = 20, rk = i => [900 + i, 120 + Math.round(70 * Math.sin(i / NR * Math.PI * 2))]; sc.flut = NR; sc.title = 'Aleteo auricular típico (conducción 2:1)';
+    // El anillo va del septum (punto 0, junto al nodo AV) hacia arriba, la pared lateral y vuelve por el istmo cavotricuspídeo
+    // (los últimos NI tramos), donde la conducción es lenta: ahí se va casi la mitad del ciclo (zona de conducción lenta del circuito).
+    const NR = 16, NI = 4, LENTO = 2.5, CL = 200, NC = 20, rk = i => [900 + i, 120 + Math.round(70 * Math.sin(i / NR * Math.PI * 2))]; sc.flut = NR; sc.flutSlow = NI; sc.title = 'Aleteo auricular típico (conducción 2:1)';
+    const peso = i => i >= NR - NI ? LENTO : 1, TOT = Array.from({ length: NR }, (_, i) => peso(i)).reduce((a, b) => a + b, 0);
+    const ti = i => { let w = 0; for (let j = 0; j < i; j++) w += peso(j); return Math.round(w / TOT * CL); };   // tiempo en que el frente llega al punto i
     for (let c = 0; c < NC; c++) { const tc = 100 + c * CL, pts = [];
-      for (let i = 0; i <= NR; i++) pts.push([rk(i % NR), tc + Math.round(i * CL / NR)]);
-      W_(sc, 'focus', pts); E(sc, 'AD', tc + 4 * CL / NR, 'F'); sc.flA.push(tc + 12 * CL / NR);
+      for (let i = 0; i <= NR; i++) pts.push([rk(i % NR), tc + ti(i)]);
+      W_(sc, 'focus', pts); E(sc, 'AD', tc + ti(4), 'F'); sc.flA.push(tc + ti(8));
       if (c % 2 === 0) { const h = tc + 140; W_(sc, 'ante', [[rk(0), tc], [G.aSep, tc + 30], [G.node, tc + 65], [G.his, h]]); E(sc, 'His', h, 'H'); down(sc, h); Vs(sc, h); }
       else W_(sc, 'ante', [[rk(0), tc], [G.aSep, tc + 30], [G.node, tc + 65]], tc + 55);
       M.push({ t0: tc - 20, tc, t1: tc + CL + 100 }); }
+    // ECG (DII) sintético con el mismo eje de tiempo: ondas F en serrucho (negativas en las inferiores) y QRS 2:1
+    sc.ecg = { img: 'ecg_aleteo_dii.png', span: 100 + NC * CL + 200 + 650, label: 'DII' };
     return fin(100 + NC * CL + 200, 6, 7, 'El frente gira por la AD', 'Conduce 1 de cada 2', m => m.tc);
   }
 
@@ -1179,7 +1185,7 @@
     tq_fa: { t: 'Fibrilación auricular', n: 'Fibrilación auricular', panels: [() => tqSc2('fa')],
       fases: [[0, 'Fibrilación auricular: la aurícula se activa en <b>frentes caóticos</b>, muy rápidos y sin un ciclo regular.'], [1600, 'El <b>nodo AV filtra</b> y solo conduce algunos: respuesta ventricular <b>irregularmente irregular</b>.']] },
     tq_flutter: { t: 'Aleteo auricular', n: 'Aleteo auricular', panels: [() => tqSc2('flutter')],
-      fases: [[0, 'Aleteo auricular típico: un frente <b>gira por la aurícula derecha</b> alrededor del anillo tricuspídeo.'], [1300, 'El nodo AV deja pasar <b>una de cada dos</b> vueltas: conducción <b>2:1</b>.']] },
+      fases: [[0, 'Aleteo auricular típico: un frente <b>gira por la aurícula derecha</b> alrededor del anillo tricuspídeo, en sentido antihorario: sube por el septum y baja por la pared lateral.'], [700, 'En el <b>istmo cavotricuspídeo</b> la conducción es <b>lenta</b>: el frente tarda casi la mitad del ciclo en cruzarlo. Es el blanco de la ablación.'], [1300, 'La activación continua da las <b>ondas F en serrucho</b>, negativas en DII, DIII y aVF. El nodo AV deja pasar <b>una de cada dos</b>: conducción <b>2:1</b>.']] },
     tq_bav1: { t: 'Bloqueo AV de 1.er grado', n: 'BAV de 1.er grado', panels: [() => tqSc2('bav1')],
       fases: [[0, '<b>Bloqueo AV de 1.er grado</b>: todas las P conducen, pero con una <b>prolongación del tiempo de conducción</b> en el nodo AV, más allá de lo normal.'], [1900, 'Cada P va seguida de un QRS, con un <b>PR largo</b>.']] },
     tq_mob1: { t: 'Bloqueo AV de 2.º grado Mobitz I (Wenckebach)', n: 'Mobitz I', panels: [() => tqSc2('mob1')],
